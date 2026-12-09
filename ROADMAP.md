@@ -44,7 +44,7 @@ replaces `main`, which is what Netlify deploys.
 2. ✅ Reviews moved to Supabase. ✅ Hand-drawn SVG art for all 15 tiles replaced the emoji.
 3. ✅ **Brick Drop:** 7 pieces, hold, ghost piece, next queue, levels, and a Panic mode with
    rising rows. It gets its own name and look (no "Tetris" name, logo or trade dress).
-4. ✅ **Memory Match** (Classic, Drift, Daily, Time Attack). Next: the rest of **Tic-Tac-Toe**: Ultimate (with Wildcard) and Online (PeerJS, reactions).
+4. ✅ **Memory Match** (Classic, Drift, Daily, Time Attack). ✅ **Tic-Tac-Toe Online** (PeerJS, reactions, rematches that swap sides). Ultimate is not coming to this site.
    The main game is ported: X/O choice, 3×3 to 5×5, Classic/Orbit/Endless, match series,
    hints, undo, replay and share.
 5. **Night Swarm:** top-down, weapons fire on their own, XP gems, pick 1 of 3 upgrades

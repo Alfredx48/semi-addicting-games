@@ -1,6 +1,7 @@
 // Ported from the portfolio's SolidJS TicTacToe. The rules live in logic.js and
 // orbit.js, copied unchanged with their tests; this file is the screen.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import Segmented from "../../components/Segmented.jsx";
 import SoundToggle from "../../components/SoundToggle.jsx";
 import { confetti } from "../../lib/confetti";
@@ -10,6 +11,7 @@ import { load, save } from "../../lib/storage";
 import { cellsFromMoves, chooseMove, evaluateMoves, getOutcome, getResult, movesFromEvents, other, SIZES } from "./logic";
 import { chooseOrbitMove, orbitOutcome } from "./orbit";
 import { difficultyLabel, resultText } from "./shareText";
+import Mark from "./Mark.jsx";
 import "./tictactoe.css";
 
 const AI_DELAY_MS = 450; // long enough to feel like it's thinking
@@ -17,9 +19,13 @@ const CLEAR_DELAY_MS = 350; // matches the fade-out on the mark being cleared
 const REPLAY_STEP_MS = 500;
 const emptyScore = { a: 0, b: 0, draws: 0 };
 
+// PeerJS and the online screen load only when someone picks Online
+const OnlineTicTacToe = lazy(() => import("./online/OnlineTicTacToe.jsx"));
+
 const MODES = [
   { value: "ai", label: "vs AI" },
   { value: "pvp", label: "2 Players" },
+  { value: "online", label: "Online", title: "Play a friend on another device" },
 ];
 // Only 3×3 can be solved, so on the bigger boards the top level is honestly just "Hard"
 const difficulties = (size, orbit = false) =>
@@ -58,7 +64,9 @@ export function withPlacement(prev, index, mark, rules, size) {
 
 export default function TicTacToe({ onScore }) {
   const [saved] = useState(() => load("ttt-settings", {}));
-  const [mode, setMode] = useState(saved.mode ?? "ai");
+  const [params, setParams] = useSearchParams();
+  // A shared game link (…?room=abc234) opens straight into Online
+  const [mode, setMode] = useState(() => (params.get("room") ? "online" : saved.mode === "online" ? "ai" : (saved.mode ?? "ai")));
   const [difficulty, setDifficulty] = useState(saved.difficulty ?? "medium");
   const [human, setHuman] = useState(saved.human ?? "X");
   const [rules, setRules] = useState(saved.rules ?? "classic");
@@ -157,6 +165,15 @@ export default function TicTacToe({ onScore }) {
     if (value === "orbit") setHints(false);
     setMatchScore(emptyScore);
     newGame();
+  };
+  // Leaving Online forgets the room, so coming back doesn't rejoin an old game
+  const changeMode = (value) => {
+    if (value !== "online" && params.has("room")) {
+      const next = new URLSearchParams(params);
+      next.delete("room");
+      setParams(next, { replace: true });
+    }
+    changeSetting(setMode)(value);
   };
   // Hints only exist on 3×3, so leaving that size turns them off rather than leaving them on unseen
   const changeSize = (value) => {
@@ -322,10 +339,23 @@ export default function TicTacToe({ onScore }) {
   else if (vsAi) status = <>Your turn (<span className={`mark-${human}`}>{human}</span>)</>;
   else status = <>Turn: <span className={`mark-${turn}`}>{turn}</span></>;
 
+  if (mode === "online") {
+    return (
+      <div className="ttt">
+        <div className="ttt-settings">
+          <Segmented label="Opponent" options={MODES} value={mode} onChange={changeMode} />
+        </div>
+        <Suspense fallback={<p className="ttt-status ttt-thinking">Loading</p>}>
+          <OnlineTicTacToe />
+        </Suspense>
+      </div>
+    );
+  }
+
   return (
     <div className={`ttt${orbit ? " orbit-mode" : ""}`}>
       <div className="ttt-settings">
-        <Segmented label="Opponent" options={MODES} value={mode} onChange={changeSetting(setMode)} />
+        <Segmented label="Opponent" options={MODES} value={mode} onChange={changeMode} />
         <button
           type="button"
           className="ttt-more-toggle"
@@ -509,12 +539,3 @@ export default function TicTacToe({ onScore }) {
   );
 }
 
-// Drawn marks: they scale with the cell on every board size, and the display
-// font's O would look like a zero.
-function Mark({ v }) {
-  return (
-    <svg className="mark" viewBox="0 0 100 100" aria-hidden="true">
-      {v === "X" ? <path d="M26 26 L74 74 M74 26 L26 74" /> : <circle cx="50" cy="50" r="26" />}
-    </svg>
-  );
-}

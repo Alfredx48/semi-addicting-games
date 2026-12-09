@@ -1,0 +1,61 @@
+/* Adapted from the portfolio's online styles, on this site's tokens. */
+.ttto-panel {
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  width: min(28rem, 100%); padding: 22px 18px; text-align: center;
+  border: 2px solid var(--line); border-radius: var(--radius); background: var(--panel);
+}
+.ttto-heading { margin: 0; font-family: var(--display); font-size: 1.25rem; font-weight: 400; }
+.ttto-text { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+.ttto-share { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; }
+.ttto-link {
+  flex: 1 1 14rem; min-width: 0; min-height: 42px; padding: 0 12px;
+  border: 2px solid var(--line); border-radius: 12px; background: var(--bg-2); color: var(--text); font: inherit; font-size: 0.9rem;
+}
+.ttto-link:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 1px; }
+.ttto-code-label { margin: 0; color: var(--muted); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.ttto-code {
+  margin: -10px 0 0; font-family: var(--display); font-size: clamp(2rem, 10vw, 2.6rem);
+  letter-spacing: 0.18em; text-indent: 0.18em; color: var(--accent);
+}
+.ttto-waiting { margin: 0; color: var(--muted); }
+/* Reserves its line so the board doesn't jump when a rematch is offered */
+.ttto-note { margin: -8px 0 0; min-height: 1.4rem; color: var(--muted); }
+.ttto-note span { font-weight: 700; }
+.ttto-privacy { margin: 4px 0 0; max-width: 26rem; color: var(--muted); font-size: 0.75rem; opacity: 0.85; }
+.ttto-join {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%;
+  margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--line);
+}
+.ttto-join .ttto-share { flex-wrap: nowrap; max-width: 18rem; }
+.ttto-join-input { flex: 1 1 auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.08em; }
+.ttto-join-error { margin: 0; color: var(--hot); font-size: 0.85rem; }
+
+.ttt-cell.ttto-latest { box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--accent) 70%, transparent); }
+
+.ttto-reactions {
+  width: min(34rem, 100%); padding: 12px; text-align: center;
+  border: 2px solid var(--line); border-radius: var(--radius); background: var(--panel);
+}
+.ttto-reaction-heading { margin: 0 0 8px; font-size: 0.8rem; font-weight: 700; color: var(--accent); }
+.ttto-reaction-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.ttto-reaction-buttons .btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; font-size: 0.8rem; }
+.ttto-reaction-status { min-height: 1.5em; margin: 8px 0 0; font-size: 0.8rem; color: var(--muted); }
+.ttto-reaction-bubbles { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.ttto-reaction-bubbles span {
+  margin-top: 6px; padding: 5px 10px; font-size: 0.8rem;
+  border: 1px solid var(--line); border-radius: 14px 14px 14px 0; background: var(--bg-2);
+}
+.ttto-reaction-bubbles .mine { border-radius: 14px 14px 0 14px; background: color-mix(in srgb, var(--accent) 20%, var(--bg-2)); }
+
+.ttto-move-log {
+  width: min(30rem, 100%); padding: 8px 14px; text-align: left;
+  border: 2px solid var(--line); border-radius: var(--radius); background: var(--panel);
+}
+.ttto-move-log summary { min-height: 32px; display: flex; align-items: center; cursor: pointer; color: var(--accent); font-weight: 700; }
+.ttto-move-log ol { margin: 6px 0 0; padding-left: 1.3rem; }
+.ttto-move-log li { padding: 6px 4px; font-size: 0.85rem; border-bottom: 1px solid var(--line); }
+.ttto-move-log li > span:first-child { margin-right: 8px; font-weight: 800; }
+.ttto-move-log li > strong { margin-right: 10px; }
+.ttto-move-log li > span:last-child { color: var(--muted); }
+.ttto-move-log li.latest { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.ttto-move-log p { margin: 4px 0; color: var(--muted); font-size: 0.85rem; }
