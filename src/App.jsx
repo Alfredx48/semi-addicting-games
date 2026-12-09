@@ -9,7 +9,11 @@ import NotFound from "./pages/NotFound.jsx";
 
 export default function App() {
   const { pathname } = useLocation();
-  useEffect(() => window.scrollTo(0, 0), [pathname]);
+  // Braces matter: newer browsers make scrollTo() return a Promise, and React
+  // would try to call anything an effect returns as its cleanup function.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
 
   return (
     <>
