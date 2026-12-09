@@ -1,0 +1,47 @@
+.ns { display: grid; gap: 10px; justify-items: center; width: 100%; min-width: 0; }
+.ns-hud { display: flex; flex-wrap: wrap; gap: 6px 22px; justify-content: center; font-weight: 700; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.ns-hud span { color: var(--muted); font-weight: 400; margin-right: 6px; font-size: 0.95rem; }
+.ns-board {
+  position: relative; width: 100%; max-width: 860px;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.ns-board canvas { display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: 12px; border: 2px solid var(--line); background: #121a24; }
+@media (max-width: 600px) { .ns-board canvas { aspect-ratio: 4 / 5; } }
+.ns-overlay {
+  position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px;
+  padding: 12px; text-align: center; border-radius: 12px; background: rgb(8 6 24 / 0.62);
+}
+.ns-overlay .banner:not(.lose) { color: #fff; }
+.ns-sub { margin: 0; color: #ddd; }
+.ns-best { margin: 0; color: var(--accent); font-weight: 700; }
+.ns-keys { margin: 0; color: #ddd; font-size: 0.92rem; max-width: 40ch; }
+.ns-levelup { background: rgb(8 6 24 / 0.78); align-content: center; }
+.ns-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 190px)); gap: 10px; justify-content: center; width: 100%; }
+.ns-card {
+  position: relative; display: grid; justify-items: center; align-content: start; gap: 4px;
+  padding: 14px 10px 12px; border-radius: var(--radius); border: 2px solid var(--line);
+  background: var(--panel); color: var(--text); font: inherit; cursor: pointer; text-align: center;
+  transition: transform 0.12s, border-color 0.12s;
+}
+.ns-card:hover, .ns-card:focus-visible { border-color: var(--accent); transform: translateY(-3px); outline: none; }
+.ns-card strong { font-size: 1rem; }
+.ns-card em { font-style: normal; font-size: 0.75rem; color: var(--accent-2); text-transform: uppercase; letter-spacing: 0.05em; }
+.ns-card span { font-size: 0.85rem; color: var(--muted); }
+.ns-card kbd { position: absolute; top: 6px; left: 8px; font: 700 0.75rem var(--font); color: var(--muted); }
+@media (max-width: 600px) {
+  .ns-cards { grid-template-columns: 1fr; max-width: 320px; }
+  .ns-card { grid-template-columns: auto 1fr; justify-items: start; text-align: left; column-gap: 12px; padding: 10px 12px; }
+  .ns-card svg { grid-row: span 3; align-self: center; }
+  .ns-card kbd { display: none; }
+}
+.ns-loadout { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center; }
+.ns-loadout ul { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ns-loadout li {
+  display: grid; justify-items: center; gap: 3px; width: 40px; padding: 5px 0 4px;
+  border-radius: 10px; border: 2px solid var(--line); background: var(--panel);
+}
+.ns-loadout li.empty { min-height: 40px; border-style: dashed; background: transparent; opacity: 0.6; }
+.ns-pips { display: flex; gap: 2px; }
+.ns-pips i { width: 4px; height: 4px; border-radius: 50%; background: var(--line); }
+.ns-pips i.on { background: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .ns-card { transition: none; } .ns-card:hover { transform: none; } }

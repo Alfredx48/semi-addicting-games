@@ -1,0 +1,586 @@
+// Night Swarm: survive the night against endless swarms. Pure game logic, no drawing,
+// so every rule can be tested. The world is an open plane measured in "units"; the
+// screen decides how many units it shows. `update` changes the run in place and
+// returns a list of events for sounds and effects.
+import { seededRandom } from "../../lib/gameLoop";
+
+export const RUN_LENGTH = 15 * 60; // seconds until dawn
+export const PLAYER_R = 6;
+export const BASE_SPEED = 68;
+export const BASE_HP = 100;
+export const BASE_MAGNET = 34;
+export const MAX_ENEMIES = 320;
+export const MAX_GEMS = 260;
+export const MAX_WEAPONS = 4;
+export const MAX_PASSIVES = 4;
+export const MAX_LEVEL = 5;
+export const OFFER_COUNT = 3;
+export const HEAL_CHOICE = 40;
+const GRID = 24;
+
+export const ENEMIES = {
+  bat: { r: 5, speed: 50, hp: 6, dmg: 9, xp: 1 },
+  ghoul: { r: 7, speed: 31, hp: 20, dmg: 13, xp: 2 },
+  wisp: { r: 6, speed: 56, hp: 11, dmg: 10, xp: 3, phases: true },
+  brute: { r: 12, speed: 25, hp: 110, dmg: 24, xp: 10 },
+};
+
+// Each weapon level adds to the stats of the levels before it
+export const WEAPONS = {
+  bolt: {
+    name: "Firefly Bolt",
+    about: "Fires at the nearest enemy.",
+    levels: [
+      { cd: 0.6, dmg: 9, count: 1, pierce: 1, speed: 230, text: "Fires at the nearest enemy" },
+      { count: 2, text: "+1 bolt" },
+      { dmg: 14, text: "+5 damage" },
+      { count: 3, text: "+1 bolt" },
+      { cd: 0.42, pierce: 2, text: "Faster, and each bolt pierces one more" },
+    ],
+  },
+  halo: {
+    name: "Moon Halo",
+    about: "Burns everything close to you.",
+    levels: [
+      { r: 30, tick: 0.45, dmg: 5, text: "Burns everything close to you" },
+      { r: 38, text: "Wider halo" },
+      { dmg: 8, text: "+3 damage" },
+      { r: 46, text: "Wider halo" },
+      { dmg: 12, tick: 0.35, text: "Burns harder and faster" },
+    ],
+  },
+  orbit: {
+    name: "Star Orbit",
+    about: "Stars circle you and cut through enemies.",
+    levels: [
+      { count: 2, r: 36, spin: 3.2, dmg: 10, every: 0.45, text: "Two stars circle you" },
+      { count: 3, text: "+1 star" },
+      { dmg: 16, text: "+6 damage" },
+      { count: 4, r: 42, text: "+1 star, wider circle" },
+      { dmg: 22, spin: 4.2, text: "Faster, +6 damage" },
+    ],
+  },
+  storm: {
+    name: "Storm Call",
+    about: "Lightning strikes a random enemy on screen.",
+    levels: [
+      { cd: 2.4, dmg: 24, strikes: 1, chain: 0, text: "Lightning strikes an enemy on screen" },
+      { chain: 2, text: "Jumps to 2 more enemies" },
+      { strikes: 2, text: "+1 strike" },
+      { dmg: 34, text: "+10 damage" },
+      { cd: 1.6, chain: 4, text: "Strikes more often and jumps further" },
+    ],
+  },
+  shards: {
+    name: "Ice Shards",
+    about: "A fan of shards in the way you face.",
+    levels: [
+      { cd: 1.3, dmg: 8, count: 3, spread: 0.5, pierce: 3, speed: 210, life: 0.55, text: "A fan of shards where you face" },
+      { count: 5, spread: 0.8, text: "+2 shards" },
+      { dmg: 12, text: "+4 damage" },
+      { pierce: 5, life: 0.7, text: "Shards fly further and pierce more" },
+      { cd: 0.9, count: 7, spread: 1.1, text: "+2 shards, fired more often" },
+    ],
+  },
+};
+
+export const PASSIVES = {
+  might: { name: "Might", about: "+15% damage" },
+  haste: { name: "Haste", about: "Weapons recharge 8% faster" },
+  boots: { name: "Swift Boots", about: "+10% move speed" },
+  heart: { name: "Big Heart", about: "+20 max health" },
+  magnet: { name: "Magnet", about: "+35% pickup range" },
+  regrow: { name: "Regrowth", about: "Heal 0.5 health a second" },
+};
+
+export function weaponStats(id, level) {
+  return Object.assign({}, ...WEAPONS[id].levels.slice(0, level));
+}
+
+// Player numbers after passives
+export function stats(run) {
+  const p = (id) => run.passives[id] ?? 0;
+  return {
+    might: 1 + p("might") * 0.15,
+    haste: 1 - p("haste") * 0.08,
+    speed: BASE_SPEED * (1 + p("boots") * 0.1),
+    maxHp: BASE_HP + p("heart") * 20,
+    magnet: BASE_MAGNET * (1 + p("magnet") * 0.35),
+    regen: p("regrow") * 0.5,
+  };
+}
+
+// XP needed to go from `level` to the next one
+export function xpFor(level) {
+  return 3 + (level - 1) * 4 + Math.floor((level - 1) ** 2 / 5);
+}
+
+// How hard the night is `t` seconds in
+export const spawnRate = (t) => 0.7 + t / 90; // enemies a second
+export const hpScale = (t) => 1 + t / 150;
+export const dmgScale = (t) => 1 + t / 400;
+export const RINGS = [120, 300, 480, 660, 840]; // a closing circle of enemies at these times
+
+export function spawnWeights(t) {
+  return {
+    bat: t < 480 ? 10 : 5,
+    ghoul: t >= 45 ? 6 : 0,
+    wisp: t >= 150 ? 4 : 0,
+    brute: t >= 300 ? 1 + t / 300 : 0,
+  };
+}
+
+export function pickKind(t, roll) {
+  const w = spawnWeights(t);
+  const total = Object.values(w).reduce((a, b) => a + b, 0);
+  let x = roll * total;
+  for (const [kind, weight] of Object.entries(w)) {
+    if (x < weight) return kind;
+    x -= weight;
+  }
+  return "bat";
+}
+
+export function newRun({ seed = (Math.random() * 2 ** 32) >>> 0, view = { hw: 180, hh: 120 } } = {}) {
+  const run = {
+    rng: seededRandom(seed),
+    time: 0,
+    view,
+    player: { x: 0, y: 0, hp: BASE_HP, fx: 1, fy: 0, hurt: 0 },
+    level: 1,
+    xp: 0,
+    pendingLevels: 0,
+    offers: null,
+    weapons: { bolt: 1 },
+    passives: {},
+    cooldowns: {},
+    orbitAngle: 0,
+    enemies: [],
+    shots: [],
+    gems: [],
+    hearts: [],
+    strikes: [], // lightning, kept briefly for drawing
+    numbers: [], // damage numbers
+    spawnDebt: 0,
+    ringsDone: 0,
+    kills: 0,
+    nextId: 1,
+    over: null, // "dead" | "dawn"
+  };
+  return run;
+}
+
+// ---- Spatial grid, rebuilt each frame, so hits only check nearby enemies ----
+
+const cellKey = (cx, cy) => cx * 73856093 ^ cy * 19349663;
+
+function buildGrid(enemies) {
+  const grid = new Map();
+  for (const e of enemies) {
+    const k = cellKey(Math.floor(e.x / GRID), Math.floor(e.y / GRID));
+    let cell = grid.get(k);
+    if (!cell) grid.set(k, (cell = []));
+    cell.push(e);
+  }
+  return grid;
+}
+
+// Calls fn(enemy) for every living enemy whose body touches the circle (x, y, r)
+export function forEnemiesNear(run, x, y, r, fn) {
+  const grid = run.grid ?? buildGrid(run.enemies);
+  const reach = r + 12; // the largest enemy radius
+  const x0 = Math.floor((x - reach) / GRID);
+  const x1 = Math.floor((x + reach) / GRID);
+  const y0 = Math.floor((y - reach) / GRID);
+  const y1 = Math.floor((y + reach) / GRID);
+  for (let cx = x0; cx <= x1; cx++) {
+    for (let cy = y0; cy <= y1; cy++) {
+      const cell = grid.get(cellKey(cx, cy));
+      if (!cell) continue;
+      for (const e of cell) {
+        if (e.hp <= 0) continue;
+        const rr = r + e.r;
+        const dx = e.x - x;
+        const dy = e.y - y;
+        if (dx * dx + dy * dy <= rr * rr) fn(e);
+      }
+    }
+  }
+}
+
+// ---- Spawning ----
+
+function spawnDistance(run) {
+  return Math.hypot(run.view.hw, run.view.hh) + 16;
+}
+
+export function spawnEnemy(run, kind, x, y) {
+  const base = ENEMIES[kind];
+  const hp = base.hp * hpScale(run.time);
+  const e = { id: run.nextId++, kind, x, y, r: base.r, speed: base.speed, hp, maxHp: hp, flash: 0, orbitHit: 0, kx: 0, ky: 0 };
+  run.enemies.push(e);
+  return e;
+}
+
+function spawnAround(run, kind, angle, dist = spawnDistance(run)) {
+  const { x, y } = run.player;
+  return spawnEnemy(run, kind, x + Math.cos(angle) * dist, y + Math.sin(angle) * dist);
+}
+
+function spawn(run, dt, events) {
+  const rng = run.rng;
+  run.spawnDebt += spawnRate(run.time) * dt;
+  while (run.spawnDebt >= 1) {
+    run.spawnDebt -= 1;
+    if (run.enemies.length >= MAX_ENEMIES) continue;
+    spawnAround(run, pickKind(run.time, rng()), rng() * Math.PI * 2);
+  }
+  if (run.ringsDone < RINGS.length && run.time >= RINGS[run.ringsDone]) {
+    run.ringsDone++;
+    const count = 28 + run.ringsDone * 4;
+    const kind = run.ringsDone % 2 ? "ghoul" : "bat";
+    for (let i = 0; i < count; i++) spawnAround(run, kind, (i / count) * Math.PI * 2);
+    events.push("ring");
+  }
+}
+
+// ---- Damage ----
+
+function hit(run, e, dmg, events, push = 0, from = run.player, quiet = false) {
+  if (e.hp <= 0) return;
+  e.hp -= dmg;
+  e.flash = 0.07;
+  if (push) {
+    const dx = e.x - from.x;
+    const dy = e.y - from.y;
+    const d = Math.hypot(dx, dy) || 1;
+    e.kx += (dx / d) * push;
+    e.ky += (dy / d) * push;
+  }
+  if (!quiet && run.numbers.length < 24) run.numbers.push({ x: e.x, y: e.y - e.r, v: Math.round(dmg), life: 0.6 });
+  events.push("hit");
+  if (e.hp <= 0) kill(run, e, events);
+}
+
+function kill(run, e, events) {
+  run.kills++;
+  events.push("kill");
+  const xp = ENEMIES[e.kind].xp;
+  if (run.gems.length >= MAX_GEMS) {
+    // Too many on the ground: fold the oldest gem's value into this one
+    xp && (run.gems[0].v += xp);
+  } else {
+    run.gems.push({ x: e.x, y: e.y, v: xp, pull: false });
+  }
+  if (run.rng() < (e.kind === "brute" ? 0.25 : 0.006)) run.hearts.push({ x: e.x + 4, y: e.y });
+}
+
+function nearestEnemies(run, n) {
+  const { x, y } = run.player;
+  const maxD = (run.view.hw + 20) ** 2 + (run.view.hh + 20) ** 2;
+  return run.enemies
+    .filter((e) => e.hp > 0)
+    .map((e) => ({ e, d: (e.x - x) ** 2 + (e.y - y) ** 2 }))
+    .filter((o) => o.d < maxD)
+    .sort((a, b) => a.d - b.d)
+    .slice(0, n)
+    .map((o) => o.e);
+}
+
+function onScreen(run, e) {
+  return Math.abs(e.x - run.player.x) < run.view.hw && Math.abs(e.y - run.player.y) < run.view.hh;
+}
+
+// ---- Weapons ----
+
+function fireWeapons(run, dt, s, events) {
+  const p = run.player;
+  for (const [id, level] of Object.entries(run.weapons)) {
+    const w = weaponStats(id, level);
+    const dmg = w.dmg * s.might;
+    if (id === "halo") {
+      run.cooldowns.halo = (run.cooldowns.halo ?? 0) - dt;
+      if (run.cooldowns.halo <= 0) {
+        run.cooldowns.halo += w.tick * s.haste;
+        forEnemiesNear(run, p.x, p.y, w.r, (e) => hit(run, e, dmg, events, 6, p, true));
+      }
+      continue;
+    }
+    if (id === "orbit") {
+      run.orbitAngle += w.spin * dt;
+      for (let i = 0; i < w.count; i++) {
+        const a = run.orbitAngle + (i / w.count) * Math.PI * 2;
+        const ox = p.x + Math.cos(a) * w.r;
+        const oy = p.y + Math.sin(a) * w.r;
+        forEnemiesNear(run, ox, oy, 5, (e) => {
+          if (run.time < e.orbitHit) return;
+          e.orbitHit = run.time + w.every;
+          hit(run, e, dmg, events, 10, { x: ox, y: oy });
+        });
+      }
+      continue;
+    }
+    run.cooldowns[id] = (run.cooldowns[id] ?? 0) - dt;
+    if (run.cooldowns[id] > 0) continue;
+    if (id === "bolt") {
+      const targets = nearestEnemies(run, w.count);
+      if (!targets.length) {
+        run.cooldowns[id] = 0; // ready the moment something shows up
+        continue;
+      }
+      for (let i = 0; i < w.count; i++) {
+        const t = targets[i % targets.length];
+        const a = Math.atan2(t.y - p.y, t.x - p.x) + (i >= targets.length ? (i - targets.length + 1) * 0.15 : 0);
+        run.shots.push({ kind: "bolt", x: p.x, y: p.y, vx: Math.cos(a) * w.speed, vy: Math.sin(a) * w.speed, dmg, pierce: w.pierce, life: 1.4, r: 3, hit: [] });
+      }
+      events.push("shoot");
+    } else if (id === "shards") {
+      const face = Math.atan2(p.fy, p.fx);
+      for (let i = 0; i < w.count; i++) {
+        const a = face + (w.count === 1 ? 0 : (i / (w.count - 1) - 0.5) * w.spread);
+        run.shots.push({ kind: "shard", x: p.x, y: p.y, vx: Math.cos(a) * w.speed, vy: Math.sin(a) * w.speed, dmg, pierce: w.pierce, life: w.life, r: 3, hit: [] });
+      }
+      events.push("shoot");
+    } else if (id === "storm") {
+      const visible = run.enemies.filter((e) => e.hp > 0 && onScreen(run, e));
+      if (!visible.length) {
+        run.cooldowns[id] = 0;
+        continue;
+      }
+      for (let k = 0; k < w.strikes && visible.length; k++) {
+        let target = visible.splice(Math.floor(run.rng() * visible.length), 1)[0];
+        const points = [{ x: target.x, y: target.y - 60 }];
+        const struck = new Set();
+        for (let j = 0; j <= w.chain && target; j++) {
+          struck.add(target);
+          points.push({ x: target.x, y: target.y });
+          hit(run, target, dmg, events);
+          let next = null;
+          let best = 60 * 60;
+          forEnemiesNear(run, target.x, target.y, 60, (e) => {
+            const d = (e.x - target.x) ** 2 + (e.y - target.y) ** 2;
+            if (!struck.has(e) && d < best) {
+              best = d;
+              next = e;
+            }
+          });
+          target = next;
+        }
+        run.strikes.push({ points, life: 0.25 });
+      }
+      events.push("zap");
+    }
+    run.cooldowns[id] += w.cd * s.haste;
+  }
+}
+
+function moveShots(run, dt, events) {
+  for (const b of run.shots) {
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    b.life -= dt;
+    if (b.life <= 0 || b.pierce <= 0) continue;
+    forEnemiesNear(run, b.x, b.y, b.r, (e) => {
+      if (b.pierce <= 0 || b.hit.includes(e.id)) return;
+      b.hit.push(e.id);
+      b.pierce--;
+      hit(run, e, b.dmg, events, 8, { x: b.x - b.vx, y: b.y - b.vy });
+    });
+  }
+  run.shots = run.shots.filter((b) => b.life > 0 && b.pierce > 0);
+}
+
+// ---- Enemies ----
+
+function moveEnemies(run, dt, s, events) {
+  const p = run.player;
+  const far = spawnDistance(run) * 1.6;
+  let hurt = 0;
+  for (const e of run.enemies) {
+    if (e.hp <= 0) continue;
+    const dx = p.x - e.x;
+    const dy = p.y - e.y;
+    const d = Math.hypot(dx, dy) || 1;
+    // Left far behind: bring it back in front, so the pressure never drops off
+    if (d > far) {
+      const a = Math.atan2(p.fy, p.fx) + (run.rng() - 0.5) * 1.6;
+      const sd = spawnDistance(run);
+      e.x = p.x + Math.cos(a) * sd;
+      e.y = p.y + Math.sin(a) * sd;
+      continue;
+    }
+    let speed = e.speed;
+    if (e.kind === "wisp") speed *= 0.75 + 0.35 * Math.sin(run.time * 4 + e.id);
+    e.x += (dx / d) * speed * dt + e.kx * dt * 8;
+    e.y += (dy / d) * speed * dt + e.ky * dt * 8;
+    e.kx *= Math.max(0, 1 - dt * 8);
+    e.ky *= Math.max(0, 1 - dt * 8);
+    e.flash = Math.max(0, e.flash - dt);
+    if (d < e.r + PLAYER_R) hurt += ENEMIES[e.kind].dmg;
+  }
+  // Keep the crowd from collapsing into one blob: push apart enemies sharing a cell
+  for (const cell of run.grid.values()) {
+    for (let i = 0; i < cell.length; i++) {
+      const a = cell[i];
+      if (ENEMIES[a.kind].phases) continue;
+      for (let j = i + 1; j < cell.length; j++) {
+        const b = cell[j];
+        if (ENEMIES[b.kind].phases) continue;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const rr = a.r + b.r;
+        const d2 = dx * dx + dy * dy;
+        if (d2 >= rr * rr || d2 === 0) continue;
+        const d = Math.sqrt(d2);
+        const push = (rr - d) * 0.25;
+        const wa = b.r / rr; // the smaller one moves more
+        a.x -= (dx / d) * push * wa;
+        a.y -= (dy / d) * push * wa;
+        b.x += (dx / d) * push * (1 - wa);
+        b.y += (dy / d) * push * (1 - wa);
+      }
+    }
+  }
+  if (hurt) {
+    p.hp -= hurt * dmgScale(run.time) * dt;
+    p.hurt = 0.15;
+    events.push("hurt");
+  }
+}
+
+// ---- Pickups ----
+
+function collect(run, dt, s, events) {
+  const p = run.player;
+  const reach = PLAYER_R + 3;
+  for (const g of run.gems) {
+    const dx = p.x - g.x;
+    const dy = p.y - g.y;
+    const d = Math.hypot(dx, dy);
+    if (d < s.magnet) g.pull = true;
+    if (g.pull) {
+      const v = Math.max(120, 260 - d);
+      g.x += (dx / (d || 1)) * Math.min(d, v * dt);
+      g.y += (dy / (d || 1)) * Math.min(d, v * dt);
+    }
+    if (d < reach) {
+      g.taken = true;
+      run.xp += g.v;
+      events.push("gem");
+    }
+  }
+  run.gems = run.gems.filter((g) => !g.taken);
+  for (const h of run.hearts) {
+    if (Math.hypot(p.x - h.x, p.y - h.y) < s.magnet * 0.6) {
+      h.taken = true;
+      p.hp = Math.min(s.maxHp, p.hp + 30);
+      events.push("heal");
+    }
+  }
+  run.hearts = run.hearts.filter((h) => !h.taken);
+  while (run.xp >= xpFor(run.level + run.pendingLevels)) {
+    run.xp -= xpFor(run.level + run.pendingLevels);
+    run.pendingLevels++;
+  }
+}
+
+// ---- Level-ups ----
+
+// Every choice the player could be offered now
+export function offerPool(run) {
+  const pool = [];
+  const nWeapons = Object.keys(run.weapons).length;
+  const nPassives = Object.keys(run.passives).length;
+  for (const id of Object.keys(WEAPONS)) {
+    const lvl = run.weapons[id] ?? 0;
+    if (lvl ? lvl < MAX_LEVEL : nWeapons < MAX_WEAPONS) pool.push({ kind: "weapon", id, level: lvl + 1 });
+  }
+  for (const id of Object.keys(PASSIVES)) {
+    const lvl = run.passives[id] ?? 0;
+    if (lvl ? lvl < MAX_LEVEL : nPassives < MAX_PASSIVES) pool.push({ kind: "passive", id, level: lvl + 1 });
+  }
+  return pool;
+}
+
+export function makeOffers(run) {
+  const pool = offerPool(run);
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(run.rng() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.length ? pool.slice(0, OFFER_COUNT) : [{ kind: "heal", id: "heal", level: 0 }];
+}
+
+export function choose(run, index) {
+  const offer = run.offers?.[index];
+  if (!offer) return false;
+  if (offer.kind === "weapon") run.weapons[offer.id] = offer.level;
+  else if (offer.kind === "passive") {
+    run.passives[offer.id] = offer.level;
+    if (offer.id === "heart") run.player.hp += 20;
+  } else run.player.hp = Math.min(stats(run).maxHp, run.player.hp + HEAL_CHOICE);
+  run.level++;
+  run.pendingLevels--;
+  run.offers = run.pendingLevels > 0 ? makeOffers(run) : null;
+  return true;
+}
+
+// ---- One step ----
+
+// `move` is the stick: {x, y} with length up to 1. While a level-up choice is
+// waiting the night stands still.
+export function update(run, dt, move = { x: 0, y: 0 }) {
+  const events = [];
+  if (run.over || run.offers) return events;
+  const s = stats(run);
+  const p = run.player;
+  run.time += dt;
+
+  const len = Math.hypot(move.x, move.y);
+  if (len > 0.05) {
+    const k = Math.min(1, len) / len;
+    p.x += move.x * k * s.speed * dt;
+    p.y += move.y * k * s.speed * dt;
+    p.fx = move.x / len;
+    p.fy = move.y / len;
+  }
+  p.hurt = Math.max(0, p.hurt - dt);
+  p.hp = Math.min(s.maxHp, p.hp + s.regen * dt);
+
+  spawn(run, dt, events);
+  run.grid = buildGrid(run.enemies);
+  moveEnemies(run, dt, s, events);
+  run.grid = buildGrid(run.enemies);
+  fireWeapons(run, dt, s, events);
+  moveShots(run, dt, events);
+  run.enemies = run.enemies.filter((e) => e.hp > 0);
+  run.grid = null;
+  collect(run, dt, s, events);
+
+  for (const n of run.numbers) {
+    n.life -= dt;
+    n.y -= 18 * dt;
+  }
+  run.numbers = run.numbers.filter((n) => n.life > 0);
+  for (const st of run.strikes) st.life -= dt;
+  run.strikes = run.strikes.filter((st) => st.life > 0);
+
+  if (p.hp <= 0) {
+    p.hp = 0;
+    run.over = "dead";
+    events.push("dead");
+  } else if (run.time >= RUN_LENGTH) {
+    run.time = RUN_LENGTH;
+    run.over = "dawn";
+    events.push("dawn");
+  } else if (run.pendingLevels > 0) {
+    run.offers = makeOffers(run);
+    events.push("level");
+  }
+  return events;
+}
+
+export function formatClock(seconds) {
+  const s = Math.floor(seconds);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
