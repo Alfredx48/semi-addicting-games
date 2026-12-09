@@ -1,6 +1,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { countPlay, useBestScore } from "../lib/progress";
+import { GameIcon } from "./GameArt.jsx";
 
 // Shared chrome for every game: title, best score, how-to, fullscreen and a
 // link to rate it. Games receive `onScore(score)` and report each finished round.
@@ -38,7 +39,7 @@ export default function GameFrame({ game }) {
     <section className="frame" ref={frameRef} aria-label={game.title}>
       <div className="frame-bar">
         <h1>
-          <span aria-hidden="true">{game.glyph}</span> {game.title}
+          <GameIcon game={game} size={36} /> {game.title}
         </h1>
         {game.score && (
           <span className="frame-best" aria-live="polite">

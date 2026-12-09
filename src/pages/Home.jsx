@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import GameArt, { GameIcon } from "../components/GameArt.jsx";
 import GameTile from "../components/GameTile.jsx";
 import { CATEGORIES, GAMES, gameById, gameOfTheDay } from "../games/registry";
 import { getPlays } from "../lib/progress";
@@ -42,7 +43,7 @@ export default function Home() {
           className="gotd"
           style={{ background: `linear-gradient(135deg, ${gotd.colors[0]}, ${gotd.colors[1]})` }}
         >
-          <span className="glyph" aria-hidden="true">{gotd.glyph}</span>
+          <GameArt id={gotd.id} className="art" />
           <span className="label">GAME OF THE DAY</span>
           <h2>{gotd.title}</h2>
           <p>{gotd.blurb}</p>
@@ -79,7 +80,7 @@ export default function Home() {
             {mostPlayed.map(([id, n]) => (
               <li key={id}>
                 <Link to={`/play/${id}`}>
-                  <span aria-hidden="true">{gameById(id).glyph}</span>
+                  <GameIcon game={gameById(id)} size={28} />
                   {gameById(id).title}
                   <span className="count">{n} {n === 1 ? "play" : "plays"}</span>
                 </Link>

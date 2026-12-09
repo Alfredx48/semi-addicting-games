@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import GameArt from "./GameArt.jsx";
 import Stars from "./Stars.jsx";
 
 export default function GameTile({ game, rating, index = 0 }) {
@@ -11,7 +12,7 @@ export default function GameTile({ game, rating, index = 0 }) {
       style={{ animationDelay: `${Math.min(index, 12) * 40}ms` }}
     >
       <div className="tile-art" style={{ background: `linear-gradient(135deg, ${game.colors[0]}, ${game.colors[1]})` }}>
-        <span className="glyph" aria-hidden="true">{game.glyph}</span>
+        <GameArt id={game.id} className="art" />
         {badge && <span className={`badge ${badge}`}>{badge === "soon" ? "SOON" : badge.toUpperCase()}</span>}
       </div>
       <div className="tile-body">

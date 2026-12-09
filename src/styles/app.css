@@ -105,7 +105,8 @@ button { font: inherit; color: inherit; }
   .site-nav { gap: 0; }
   .site-nav a { padding: 6px 8px; font-size: 0.9rem; white-space: nowrap; }
   .site-nav .long { display: none; }
-  .gotd .glyph { font-size: 7rem; opacity: 0.35; }
+  .gotd .art { width: 60%; top: 30%; opacity: 0.4; }
+  .hero .gotd > :not(.art) { max-width: none; }
 }
 @media (min-width: 561px) { .site-nav .short { display: none; } }
 @media (max-width: 359px) { .site-nav a { padding: 6px 5px; font-size: 0.85rem; } }
@@ -142,8 +143,9 @@ button { font: inherit; color: inherit; }
   min-height: 260px; padding: 24px; border-radius: var(--radius-lg); text-decoration: none; color: #fff;
   box-shadow: var(--shadow);
 }
-.gotd .glyph { position: absolute; right: -10px; top: -20px; font-size: 11rem; opacity: 0.9; transform: rotate(12deg); transition: transform 0.4s; }
-.gotd:hover .glyph { transform: rotate(-8deg) scale(1.05); }
+.gotd .art { position: absolute; right: -2%; top: 50%; width: 46%; translate: 0 -50%; transform: rotate(6deg); transition: transform 0.4s; }
+.gotd > :not(.art) { position: relative; max-width: 54%; }
+.gotd:hover .art { transform: rotate(-4deg) scale(1.05); }
 .gotd .label { font-family: var(--display); font-size: 0.8rem; letter-spacing: 0.08em; background: rgb(0 0 0 / 0.35); padding: 4px 10px; border-radius: 999px; align-self: flex-start; }
 .gotd h2 { font-family: var(--display); font-size: 2rem; margin: 10px 0 4px; text-shadow: 0 3px 0 rgb(0 0 0 / 0.3); }
 .gotd p { margin: 0; max-width: 34ch; text-shadow: 0 1px 2px rgb(0 0 0 / 0.5); }
@@ -163,9 +165,11 @@ button { font: inherit; color: inherit; }
   animation: drop-in 0.5s both;
 }
 .tile:hover { transform: translateY(-4px) rotate(-0.6deg); border-color: var(--accent); }
-.tile-art { position: relative; aspect-ratio: 4 / 3; display: grid; place-items: center; font-size: clamp(3rem, 12vw, 4.5rem); }
-.tile-art .glyph { filter: drop-shadow(0 6px 0 rgb(0 0 0 / 0.25)); transition: transform 0.25s; }
-.tile:hover .tile-art .glyph { transform: scale(1.12) rotate(-6deg); }
+.tile-art { position: relative; aspect-ratio: 4 / 3; display: grid; place-items: center; overflow: hidden; }
+.tile-art .art { width: 100%; height: 100%; transition: transform 0.25s; }
+.tile:hover .tile-art .art { transform: scale(1.08) rotate(-3deg); }
+.game-icon { display: inline-grid; place-items: center; flex: none; border-radius: 25%; overflow: hidden; vertical-align: middle; }
+.game-icon svg { width: 120%; height: 120%; }
 .tile.soon .tile-art::after {
   content: ""; position: absolute; inset: auto 0 0 0; height: 14px;
   background: repeating-linear-gradient(-45deg, #ffd23f 0 12px, #1b1212 12px 24px);

@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import ConstructionZone from "../components/ConstructionZone.jsx";
+import { GameIcon } from "../components/GameArt.jsx";
 import { GAMES } from "../games/registry";
 
 export default function WorkInProgress() {
@@ -12,7 +13,7 @@ export default function WorkInProgress() {
           <div className="game-row" style={{ marginBottom: 20 }}>
             {soon.map((g) => (
               <Link key={g.id} to={`/play/${g.id}`} className="chip" style={{ textDecoration: "none" }}>
-                {g.glyph} {g.title}
+                <GameIcon game={g} size={22} /> {g.title}
               </Link>
             ))}
           </div>
