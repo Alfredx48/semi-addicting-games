@@ -108,6 +108,7 @@ button { font: inherit; color: inherit; }
   .gotd .glyph { font-size: 7rem; opacity: 0.35; }
 }
 @media (min-width: 561px) { .site-nav .short { display: none; } }
+@media (max-width: 359px) { .site-nav a { padding: 6px 5px; font-size: 0.85rem; } }
 
 .site-footer { margin-top: 64px; padding: 28px 0 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; }
 .site-footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
@@ -229,7 +230,8 @@ button { font: inherit; color: inherit; }
 .star-input button { background: none; border: 0; font-size: 2rem; line-height: 1; cursor: pointer; color: var(--line); padding: 2px; }
 .star-input button.on { color: var(--accent); }
 .reviews-layout { display: grid; grid-template-columns: 360px 1fr; gap: 24px; align-items: start; margin-top: 24px; }
-@media (max-width: 860px) { .reviews-layout { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .reviews-layout { grid-template-columns: minmax(0, 1fr); } }
+.reviews-layout > * { min-width: 0; }
 .review-list { display: grid; gap: 12px; }
 .review { animation: drop-in 0.4s both; }
 .review header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 6px; }
