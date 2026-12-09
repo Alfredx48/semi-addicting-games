@@ -43,7 +43,7 @@ export default function GameFrame({ game }) {
         </h1>
         {game.score && (
           <span className="frame-best" aria-live="polite">
-            {game.score.label}: <strong>{best ?? "—"}</strong>
+            {game.score.label}: <strong>{best == null ? "—" : game.score.format ? game.score.format(best) : best}</strong>
             {record && <strong style={{ color: "var(--good)" }}> · New record!</strong>}
           </span>
         )}

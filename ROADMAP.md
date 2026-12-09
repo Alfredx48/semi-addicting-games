@@ -31,29 +31,35 @@ replaces `main`, which is what Netlify deploys.
 | 7 | Memory Match | Puzzle | portfolio | |
 | 8 | Rock Paper Scissors Sim | Toys | portfolio | |
 | 9 | Living Garden | Toys | portfolio | |
-| 10 | Cave Flyer | Arcade | new | |
+| 10 | Cave Flyer | Arcade | new | ✅ |
 | 11 | Critter Launch | Arcade | new | |
-| 12 | Stack Tower | Arcade | new | |
-| 13 | Minefield | Puzzle | new | |
+| 12 | Stack Tower | Arcade | new | ✅ |
+| 13 | Minefield | Puzzle | new | ✅ |
 | 14 | Type Defense | Action | new | |
 | 15 | Tower Defense Lite | Strategy | new | |
 
 ## Build order
-1. **Foundation** ✅ Site shell, tile homepage, game frame, reviews, Hangman+, Tic-Tac-Toe, Snake.
-   - Snake upgrade ✅ Walls/Wrap modes with a best score each, four power-ups (Slow-mo, Ghost, Double points, Shrink), sounds, touch d-pad, smooth glowing body, pause on tab switch.
-2. ✅ Reviews moved to Supabase. ✅ Hand-drawn SVG art for all 15 tiles replaced the emoji.
+The plan as agreed in chat; ✅ marks what's built on the `v2` branch.
+
+1. ✅ **Foundation:** site shell, tile homepage, game frame, Hangman+, Tic-Tac-Toe, Snake.
+   - Snake upgrade ✅ Walls/Wrap modes with a best score each, four power-ups (Slow-mo, Ghost,
+     Double points, Shrink), sounds, touch d-pad, smooth glowing body, pause on tab switch.
+   - Memory Match ✅ ported: Classic, Drift, Daily, Time Attack.
+2. ✅ **Reviews on Supabase** and hand-drawn SVG art for all 15 tiles.
 3. ✅ **Brick Drop:** 7 pieces, hold, ghost piece, next queue, levels, and a Panic mode with
-   rising rows. It gets its own name and look (no "Tetris" name, logo or trade dress).
-4. ✅ **Memory Match** (Classic, Drift, Daily, Time Attack). ✅ **Tic-Tac-Toe Online** (PeerJS, reactions, rematches that swap sides). Ultimate is not coming to this site.
-   The main game is ported: X/O choice, 3×3 to 5×5, Classic/Orbit/Endless, match series,
-   hints, undo, replay and share.
-5. **Night Swarm:** top-down, weapons fire on their own, XP gems, pick 1 of 3 upgrades
-   per level, weapon evolutions, a boss every 5 minutes, 15-minute runs, and permanent
-   unlocks bought with coins between runs. Canvas with object pooling.
-6. Cave Flyer, Stack Tower, Minefield (quick wins).
-7. Neon Ricochet, Rock Paper Scissors Sim, Living Garden (ports).
-8. Critter Launch, Type Defense, Tower Defense Lite.
-9. Extras: achievements page, global leaderboards (a `scores` table in Supabase).
+   rising rows. Its own name and look (no "Tetris" name, logo or trade dress).
+4. **Go live:** merge `v2` into `main`, add the two Supabase settings in Netlify, shut down Render.
+5. ✅ **Cave Flyer, Stack Tower, Minefield**, plus the pieces every action game repeats, in
+   `src/lib`: `gameLoop.js` (frame loop, pause on tab switch, sharp canvas, seeded random,
+   daily seed) and `oneButton.js` (hold or tap by keyboard, mouse or touch).
+6. **Night Swarm,** in two passes: first the core run (moving, weapons that fire on their own,
+   enemy waves, XP gems, pick 1 of 3 upgrades), then the long-term hooks (weapon evolutions,
+   bosses, unlocks bought with coins between runs).
+7. **The remaining portfolio games:** Tic-Tac-Toe's extra modes (Orbit ✅, Endless ✅, Online ✅;
+   Ultimate is not coming to this site), then Living Garden and Rock Paper Scissors Sim.
+8. **Neon Ricochet,** the largest port.
+9. **Type Defense, Critter Launch, Tower Defense Lite.**
+10. Extras: achievements page, global leaderboards (a `scores` table in Supabase).
 
 Each game is one pull request: a logic module with tests first, then the screen, then
 its registry entry flipped from `soon` to `play`.

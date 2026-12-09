@@ -1,0 +1,24 @@
+.cf { display: grid; gap: 10px; justify-items: center; width: 100%; min-width: 0; }
+.cf-hud { display: flex; flex-wrap: wrap; gap: 6px 22px; justify-content: center; align-items: center; font-weight: 700; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.cf-hud span { color: var(--muted); font-weight: 400; margin-right: 6px; font-size: 0.95rem; }
+.cf-gems { display: flex; align-items: center; }
+.cf-pips { display: inline-flex; gap: 4px; margin: 0 !important; }
+.cf-pips i { width: 10px; height: 10px; transform: rotate(45deg); border: 2px solid #ffe066; border-radius: 2px; }
+.cf-pips i.on { background: #ffe066; box-shadow: 0 0 6px #ffe066; }
+.cf-shield-on { color: #5ef0ff; text-shadow: 0 0 8px #5ef0ff; }
+.cf-board {
+  position: relative; width: 100%; max-width: 760px; cursor: pointer;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.cf-board canvas { display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: 12px; border: 2px solid var(--line); background: #0d1330; }
+.cf-overlay {
+  position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px;
+  padding: 12px; text-align: center; border-radius: 12px; background: rgb(8 6 24 / 0.55); pointer-events: none;
+}
+.cf-overlay .banner:not(.lose) { color: #fff; }
+.cf-best { margin: 0; color: #ffd23f; font-weight: 700; }
+.cf-sub { margin: 0; color: #ffe066; }
+.cf-keys { margin: 0; color: #ddd; font-size: 0.9rem; max-width: 34ch; }
+.cf-cta { margin: 0; min-height: 1.2em; font-family: var(--display); color: var(--accent-2); animation: cf-pulse 1.2s ease-in-out infinite; }
+@keyframes cf-pulse { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .cf-cta { animation: none; } }
