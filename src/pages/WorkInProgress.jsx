@@ -1,0 +1,23 @@
+import { Link } from "react-router-dom";
+import ConstructionZone from "../components/ConstructionZone.jsx";
+import { GAMES } from "../games/registry";
+
+export default function WorkInProgress() {
+  const soon = GAMES.filter((g) => g.status === "soon");
+  return (
+    <div className="frame">
+      <div className="frame-stage">
+        <ConstructionZone>
+          <p>Our engineers are working around the clock. Here's what's on the workbench:</p>
+          <div className="game-row" style={{ marginBottom: 20 }}>
+            {soon.map((g) => (
+              <Link key={g.id} to={`/play/${g.id}`} className="chip" style={{ textDecoration: "none" }}>
+                {g.glyph} {g.title}
+              </Link>
+            ))}
+          </div>
+        </ConstructionZone>
+      </div>
+    </div>
+  );
+}

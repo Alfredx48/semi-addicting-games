@@ -1,0 +1,23 @@
+.hm { display: grid; gap: 12px; justify-items: center; }
+.hm select.btn { appearance: auto; }
+.hm-figure { width: min(220px, 60vw); height: auto; }
+.hm-figure line, .hm-figure circle { stroke-width: 5; stroke-linecap: round; fill: none; }
+.hm-gallows line { stroke: var(--muted); }
+.hm-body > * { stroke: var(--text); animation: drop-in 0.3s both; }
+.hm-word { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 4px 0; }
+.hm-slot {
+  display: grid; place-items: end center; width: clamp(26px, 7vw, 40px); height: 48px;
+  border-bottom: 4px solid var(--accent); font-family: var(--display); font-size: clamp(1.2rem, 5vw, 1.8rem);
+  text-transform: uppercase;
+}
+.hm-slot.missed { color: var(--hot); }
+.hm-keys { display: grid; gap: 6px; width: 100%; max-width: 560px; }
+.hm-row { display: flex; justify-content: center; gap: 5px; }
+.hm-key {
+  flex: 1; max-width: 48px; min-height: 46px; border-radius: 8px; border: 2px solid var(--line);
+  background: var(--panel); font-weight: 700; text-transform: uppercase; cursor: pointer;
+}
+.hm-key:hover:not(:disabled) { border-color: var(--accent); }
+.hm-key.hit { background: color-mix(in srgb, var(--good) 35%, var(--panel)); }
+.hm-key.miss { opacity: 0.35; }
+.hm-key:disabled { cursor: default; }

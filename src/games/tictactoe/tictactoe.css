@@ -1,0 +1,16 @@
+.ttt { display: grid; gap: 12px; justify-items: center; }
+.ttt-board {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  width: min(360px, 86vw); aspect-ratio: 1; padding: 8px; border-radius: var(--radius);
+  background: linear-gradient(135deg, #7f00ff, #e100ff);
+}
+.ttt-cell {
+  display: grid; place-items: center; border: 0; border-radius: 10px; background: var(--bg-2); cursor: pointer;
+  font-family: var(--display); font-size: clamp(2.4rem, 12vw, 4rem); transition: background 0.15s;
+}
+.ttt-cell:hover:not(:disabled) { background: var(--panel-2); }
+.ttt-cell:disabled { cursor: default; }
+.ttt-cell.X { color: var(--accent-2); }
+.ttt-cell.O { color: var(--accent); }
+.ttt-cell .mark { animation: spin-in 0.45s cubic-bezier(0.2, 1.3, 0.5, 1) both; }
+.ttt-cell.won { background: color-mix(in srgb, var(--good) 30%, var(--bg-2)); }
