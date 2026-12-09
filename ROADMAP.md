@@ -40,10 +40,11 @@ replaces `main`, which is what Netlify deploys.
 
 ## Build order
 1. **Foundation** ✅ Site shell, tile homepage, game frame, reviews, Hangman+, Tic-Tac-Toe, Snake.
-2. ✅ Reviews moved to Supabase. Next: draw real art for each tile to replace the emoji.
-3. **Brick Drop:** 7 pieces, hold, ghost piece, next queue, levels, and a Panic mode with
+   - Snake upgrade ✅ Walls/Wrap modes with a best score each, four power-ups (Slow-mo, Ghost, Double points, Shrink), sounds, touch d-pad, smooth glowing body, pause on tab switch.
+2. ✅ Reviews moved to Supabase. ✅ Hand-drawn SVG art for all 15 tiles replaced the emoji.
+3. ✅ **Brick Drop:** 7 pieces, hold, ghost piece, next queue, levels, and a Panic mode with
    rising rows. It gets its own name and look (no "Tetris" name, logo or trade dress).
-4. **Memory Match**, then the rest of **Tic-Tac-Toe**: Ultimate (with Wildcard) and Online (PeerJS, reactions).
+4. ✅ **Memory Match** (Classic, Drift, Daily, Time Attack). Next: the rest of **Tic-Tac-Toe**: Ultimate (with Wildcard) and Online (PeerJS, reactions).
    The main game is ported: X/O choice, 3×3 to 5×5, Classic/Orbit/Endless, match series,
    hints, undo, replay and share.
 5. **Night Swarm:** top-down, weapons fire on their own, XP gems, pick 1 of 3 upgrades
