@@ -1,20 +1,109 @@
-.ttt { display: grid; gap: 12px; justify-items: center; }
+/* Adapted from the portfolio's TicTacToe styles, on this site's tokens. */
+.ttt { display: grid; gap: 12px; justify-items: center; text-align: center; min-width: 0; }
+.ttt > * { max-width: 100%; }
+.ttt-settings { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+/* Wide screens: the less-used settings sit in the same row as the rest */
+.ttt-more, .ttt-difficulty { display: contents; }
+.ttt-more-toggle { display: none; }
+
+.ttt-rule-note { margin: 0; max-width: 46ch; color: var(--muted); font-size: 0.9rem; }
+.ttt-rule-note strong { color: var(--accent-2); }
+
+.ttt-match-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 14px; font-size: 0.9rem; color: var(--muted); }
+.ttt-match-tools select { margin-left: 4px; padding: 4px 8px; border-radius: 8px; border: 2px solid var(--line); background: var(--bg-2); color: var(--text); font: inherit; }
+.ttt-match-progress { margin: 0; color: var(--text); }
+.ttt-match-progress strong { color: var(--accent); }
+
+.ttt-scoreboard { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: min(420px, 100%); }
+.ttt-score {
+  display: flex; flex-direction: column; align-items: center; padding: 4px 8px;
+  border: 2px solid var(--line); border-radius: var(--radius); background: var(--panel); transition: border-color 0.3s;
+}
+.ttt-score.leading { border-color: var(--accent); }
+.ttt-score-label { color: var(--muted); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.ttt-score-value { font-family: var(--display); font-size: 1.3rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
+
+.ttt-status { margin: 0; min-height: 2rem; font-family: var(--display); font-size: clamp(1.1rem, 4.5vw, 1.5rem); }
+.ttt-thinking::after { content: ""; display: inline-block; width: 1.2em; text-align: left; animation: ttt-dots 1s steps(4) infinite; }
+@keyframes ttt-dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+.ttt-note { margin: -8px 0 0; min-height: 1.1rem; color: var(--muted); font-size: 0.8rem; }
+
+.mark-X { color: var(--accent-2); }
+.mark-O { color: var(--accent); }
+
+/* --ttt-n is the board size. Gaps and corners shrink with it so cells keep their share. */
+.ttt-board-wrap { position: relative; width: min(420px, 100%); }
+.ttt-board-wrap.shake { animation: ttt-shake 0.5s ease; }
+@keyframes ttt-shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
 .ttt-board {
-  display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 8px;
-  width: min(360px, 100%); aspect-ratio: 1; padding: 8px; border-radius: var(--radius);
+  --ttt-gap: calc(24px / var(--ttt-n, 3));
+  display: grid; grid-template-columns: repeat(var(--ttt-n, 3), minmax(0, 1fr));
+  gap: var(--ttt-gap); padding: var(--ttt-gap); border-radius: var(--radius);
   background: linear-gradient(135deg, #7f00ff, #e100ff);
+  animation: spin-in 0.7s cubic-bezier(0.2, 1.3, 0.5, 1) both;
 }
+.ttt-board[aria-busy="true"] .ttt-cell:not(:disabled) { cursor: wait; }
 .ttt-cell {
-  display: grid; place-items: center; min-width: 0; min-height: 0; padding: 0;
-  border: 0; border-radius: 10px; background: var(--bg-2); cursor: pointer; transition: background 0.15s;
+  display: grid; place-items: center; aspect-ratio: 1; min-width: 0; padding: 0;
+  border: 0; border-radius: calc(30px / var(--ttt-n, 3)); background: var(--bg-2); cursor: pointer;
+  transition: background-color 0.15s;
 }
-.ttt-cell:hover:not(:disabled) { background: var(--panel-2); }
+.ttt-cell:not(:disabled):hover { background-color: var(--panel-2); }
 .ttt-cell:disabled { cursor: default; }
-.ttt-cell.X { color: var(--accent-2); }
-.ttt-cell.O { color: var(--accent); }
 .ttt-cell .mark {
-  width: 72%; height: 72%; fill: none; stroke: currentColor; stroke-width: 13; stroke-linecap: round;
-  filter: drop-shadow(0 0 6px currentColor);
-  animation: spin-in 0.45s cubic-bezier(0.2, 1.3, 0.5, 1) both;
+  width: 74%; height: 74%; fill: none; stroke: currentColor; stroke-width: 13; stroke-linecap: round;
+  filter: drop-shadow(0 0 5px currentColor);
+  animation: spin-in 0.4s cubic-bezier(0.2, 1.3, 0.5, 1) both;
 }
-.ttt-cell.won { background: color-mix(in srgb, var(--good) 30%, var(--bg-2)); }
+.ttt-cell.winning { background: color-mix(in srgb, var(--good) 28%, var(--bg-2)); }
+
+/* Hints: tint by what perfect play leads to, with a glyph for anyone who can't tell the colours apart */
+.ttt-cell[class*="hint-"]::after { font-weight: 700; font-size: 1.4rem; opacity: 0.8; }
+.ttt-cell.hint-win { background-color: color-mix(in srgb, var(--good) 22%, var(--bg-2)); }
+.ttt-cell.hint-win::after { content: "✓"; color: var(--good); }
+.ttt-cell.hint-draw { background-color: color-mix(in srgb, var(--muted) 18%, var(--bg-2)); }
+.ttt-cell.hint-draw::after { content: "="; color: var(--muted); }
+.ttt-cell.hint-loss { background-color: color-mix(in srgb, var(--hot) 22%, var(--bg-2)); }
+.ttt-cell.hint-loss::after { content: "!"; color: var(--hot); }
+
+/* Early draw: hatch the cells nobody needs to play */
+.ttt-board.dead-draw .ttt-cell.empty {
+  background: repeating-linear-gradient(135deg, var(--bg-2) 0 8px, color-mix(in srgb, var(--muted) 15%, transparent) 8px 10px);
+}
+/* Endless: the oldest mark fades out instead of a draw */
+.ttt-cell.vanishing .mark { animation: ttt-vanish 0.35s ease-out forwards; }
+@keyframes ttt-vanish { to { opacity: 0; transform: scale(0.4) rotate(90deg); } }
+/* Orbit: the moving ring gets a dashed outline so you can see what will shift */
+.orbit-mode .ttt-board { background: conic-gradient(from 0deg, #7f00ff, #3df2ff, #e100ff, #7f00ff); }
+
+.ttt-win-line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ttt-win-line line {
+  stroke-linecap: round; stroke-dasharray: 1 2; stroke-dashoffset: 1;
+  filter: drop-shadow(0 0 6px rgb(0 0 0 / 0.5));
+  animation: ttt-draw-line 0.45s ease-out 0.1s forwards;
+}
+@keyframes ttt-draw-line { to { stroke-dashoffset: 0; } }
+.stroke-X { stroke: #e6fdff; }
+.stroke-O { stroke: #fff6cf; }
+
+.ttt-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.ttt-replay-step { min-width: 6.5rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ttt-reset { border: 0; background: none; color: var(--muted); font-size: 0.85rem; text-decoration: underline; cursor: pointer; }
+.ttt-reset:hover { color: var(--accent); }
+
+/* Phones: Rules, Board size and Your mark fold behind "More options" */
+@media (max-width: 640px) {
+  .ttt-difficulty { display: block; }
+  .ttt-more-toggle {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; max-width: 14rem;
+    padding: 6px 14px; border: 2px solid var(--line); border-radius: 999px; background: var(--bg-2);
+    color: var(--muted); font-weight: 700; font-size: 0.9rem; white-space: nowrap; cursor: pointer;
+  }
+  .ttt-more-toggle:has(.ttt-more-summary) .ttt-more-label { display: none; }
+  .ttt-more-summary { overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+  .ttt-more-toggle[aria-expanded="true"] { border-color: var(--accent); color: var(--text); }
+  .ttt-more { display: none; }
+  .ttt-more.open { display: flex; flex-direction: column; align-items: center; gap: 8px; flex-basis: 100%; }
+  .segmented button { padding: 6px 10px; }
+}

@@ -23,7 +23,7 @@ replaces `main`, which is what Netlify deploys.
 | # | Game | Category | From | Status |
 |---|------|----------|------|--------|
 | 1 | Hangman+ | Classics | 2022 original, remastered | ✅ |
-| 2 | Tic-Tac-Toe | Classics | 2022 original + computer opponent | ✅ (portfolio modes next) |
+| 2 | Tic-Tac-Toe | Classics | 2022 original, now the full portfolio version | ✅ main game (Ultimate and Online next) |
 | 3 | Neon Snake | Arcade | new | ✅ |
 | 4 | Brick Drop (falling blocks) | Puzzle | new | |
 | 5 | Night Swarm (bullet heaven roguelite) | Action | new | |
@@ -43,7 +43,9 @@ replaces `main`, which is what Netlify deploys.
 2. ✅ Reviews moved to Supabase. Next: draw real art for each tile to replace the emoji.
 3. **Brick Drop:** 7 pieces, hold, ghost piece, next queue, levels, and a Panic mode with
    rising rows. It gets its own name and look (no "Tetris" name, logo or trade dress).
-4. **Memory Match**, then the **Tic-Tac-Toe** portfolio modes (Orbit, Ultimate, online).
+4. **Memory Match**, then the rest of **Tic-Tac-Toe**: Ultimate (with Wildcard) and Online (PeerJS, reactions).
+   The main game is ported: X/O choice, 3×3 to 5×5, Classic/Orbit/Endless, match series,
+   hints, undo, replay and share.
 5. **Night Swarm:** top-down, weapons fire on their own, XP gems, pick 1 of 3 upgrades
    per level, weapon evolutions, a boss every 5 minutes, 15-minute runs, and permanent
    unlocks bought with coins between runs. Canvas with object pooling.

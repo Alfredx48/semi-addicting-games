@@ -249,3 +249,29 @@ button { font: inherit; color: inherit; }
 .cz-cats figure { margin: 0; animation: spin-in 0.9s cubic-bezier(0.2, 1.3, 0.5, 1) both; }
 .cz-cats img { width: min(240px, 80vw); border-radius: var(--radius); display: block; }
 .cz-cats figcaption { margin-top: 6px; font-weight: 700; }
+
+/* ---------- shared game controls ---------- */
+.segmented {
+  display: inline-flex; max-width: 100%; padding: 3px; gap: 2px;
+  border: 2px solid var(--line); border-radius: 999px; background: var(--bg-2);
+}
+.segmented button {
+  padding: 6px 14px; border: 0; border-radius: 999px; background: none; color: var(--muted);
+  font-weight: 700; font-size: 0.9rem; white-space: nowrap; cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.segmented button:hover:not(:disabled) { color: var(--text); }
+.segmented button.active { background: var(--accent); color: #1a0d33; }
+.segmented button:disabled { cursor: not-allowed; opacity: 0.5; }
+.btn.sound-toggle { width: 42px; padding: 0; }
+
+.confetti-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 100; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 24px; z-index: 101; transform: translateX(-50%);
+  padding: 10px 18px; border-radius: 999px; background: var(--panel-2); border: 2px solid var(--accent);
+  color: var(--text); font-weight: 700; box-shadow: var(--shadow);
+  animation: drop-in 0.25s both; transition: opacity 0.4s;
+}
+.toast.error { border-color: var(--hot); }
+.toast.leaving { opacity: 0; }
