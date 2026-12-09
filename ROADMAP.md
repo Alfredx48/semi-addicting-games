@@ -10,9 +10,11 @@ replaces `main`, which is what Netlify deploys.
   `engine.js`, `simulation.js`, `life.js`…) are copied as-is with their tests. Only
   the screens are rebuilt in React. `~/projects/Portfolio` is the source, except
   Living Garden, which comes from `Portfolio-overhauled` (identical to `-combined`).
-- **Reviews:** still the Render json-server for now, behind `src/lib/reviews.js`.
-  The next step is a Netlify Function with Netlify Blobs, so reviews survive restarts
-  and no second host is needed. Only `reviews.js` changes.
+- **Reviews:** Supabase (`public.reviews`, schema in `supabase/migrations/`), called
+  from `src/lib/reviews.js` over its REST API. Row-level security lets visitors read
+  and post 1–5 star reviews, and nothing else. The 2022 seed reviews were carried over.
+  The site needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY` (see `.env.example`),
+  locally in `.env.local` and in Netlify's environment variables.
 - **Progress:** best scores, streaks and play counts are saved in the browser.
 - **Old links** (`/hangman`, `/tic_tac_toe`, `/workinprogress`) still work.
 - **Unbuilt games** open the Construction Zone, cats included.
@@ -38,7 +40,7 @@ replaces `main`, which is what Netlify deploys.
 
 ## Build order
 1. **Foundation** ✅ Site shell, tile homepage, game frame, reviews, Hangman+, Tic-Tac-Toe, Snake.
-2. Move the reviews backend to Netlify Blobs. Draw real art for each tile to replace the emoji.
+2. ✅ Reviews moved to Supabase. Next: draw real art for each tile to replace the emoji.
 3. **Brick Drop:** 7 pieces, hold, ghost piece, next queue, levels, and a Panic mode with
    rising rows. It gets its own name and look (no "Tetris" name, logo or trade dress).
 4. **Memory Match**, then the **Tic-Tac-Toe** portfolio modes (Orbit, Ultimate, online).
@@ -48,7 +50,7 @@ replaces `main`, which is what Netlify deploys.
 6. Cave Flyer, Stack Tower, Minefield (quick wins).
 7. Neon Ricochet, Rock Paper Scissors Sim, Living Garden (ports).
 8. Critter Launch, Type Defense, Tower Defense Lite.
-9. Extras: achievements page, global leaderboards (needs the new backend).
+9. Extras: achievements page, global leaderboards (a `scores` table in Supabase).
 
 Each game is one pull request: a logic module with tests first, then the screen, then
 its registry entry flipped from `soon` to `play`.

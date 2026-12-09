@@ -1,8 +1,17 @@
 import { normalizeGameId } from "../games/registry";
 
-// The 2022 json-server backend. See ROADMAP.md: reviews move to storage that
-// survives restarts in a later step, and only this file has to change.
-const API = "https://reviews-json.onrender.com/posts";
+// Reviews live in Supabase (table `public.reviews`, see supabase/migrations).
+// We talk to its REST API with fetch, so the site needs no Supabase SDK.
+// The publishable key is meant to be public; row-level security decides what
+// visitors may do (read everything, post 1-5 star reviews, nothing else).
+const BASE = import.meta.env.VITE_SUPABASE_URL;
+const KEY = import.meta.env.VITE_SUPABASE_KEY;
+const API = `${BASE}/rest/v1/reviews`;
+const HEADERS = { apikey: KEY, "content-type": "application/json" };
+
+function assertConfigured() {
+  if (!BASE || !KEY) throw new Error("VITE_SUPABASE_URL and VITE_SUPABASE_KEY are not set");
+}
 
 export function cleanReview(r) {
   return {
@@ -15,20 +24,22 @@ export function cleanReview(r) {
 }
 
 export async function fetchReviews() {
-  const res = await fetch(API);
+  assertConfigured();
+  const res = await fetch(`${API}?select=*&order=created_at.desc&limit=500`, { headers: HEADERS });
   if (!res.ok) throw new Error(`Reviews server said ${res.status}`);
-  const data = await res.json();
-  return data.map(cleanReview).reverse();
+  return (await res.json()).map(cleanReview);
 }
 
 export async function postReview({ game, name, rating, review }) {
+  assertConfigured();
   const res = await fetch(API, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { ...HEADERS, prefer: "return=representation" },
     body: JSON.stringify({ game, name: name.trim(), rating: Number(rating), review: review.trim() }),
   });
   if (!res.ok) throw new Error(`Reviews server said ${res.status}`);
-  return cleanReview(await res.json());
+  const [row] = await res.json();
+  return cleanReview(row);
 }
 
 export function averageRatings(reviews) {

@@ -36,7 +36,7 @@ export default function Reviews() {
       setThanks(true);
       setParams(form.game === "construction-zone" ? {} : { game: form.game });
     } catch {
-      setError("The reviews server didn't answer. It may be waking up; try again in a minute.");
+      setError("The reviews server didn't answer. Try again in a minute.");
     } finally {
       setSending(false);
     }
@@ -104,7 +104,7 @@ export default function Reviews() {
           </div>
           <div className="review-list" style={{ marginTop: 16 }}>
             {status === "loading" && (
-              <p className="notice">Loading reviews… the server naps when nobody's around, so this can take a moment.</p>
+              <p className="notice">Loading reviews…</p>
             )}
             {status === "error" && <p className="notice error">Couldn't reach the reviews server. Try again later.</p>}
             {status === "ready" && shown.length === 0 && (
