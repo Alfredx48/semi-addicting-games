@@ -4,6 +4,8 @@ import {
   BOSSES,
   ENEMIES,
   EVOLVED,
+  FREEZE_TIME,
+  useItem,
   buyPerk,
   canEvolve,
   makeOffers,
@@ -445,5 +447,70 @@ describe("coins and perks", () => {
     expect(runCoins(run)).toBe(10 + 15 + 60);
     run.perks.greed = 2;
     expect(runCoins(run)).toBe(Math.round(85 * 1.3));
+  });
+});
+
+describe("field drops", () => {
+  it("a Lodestone pulls in every gem and coin on the field", () => {
+    const run = newRun({ seed: 3 });
+    const gems = [{ x: 400, y: 0, v: 1, pull: false }, { x: -300, y: 200, v: 1, pull: false }];
+    const coin = { x: 0, y: 500, v: 1 };
+    run.gems.push(...gems);
+    run.coinDrops.push(coin);
+    run.items.push({ kind: "magnet", x: 2, y: 0 });
+    update(run, 1 / 60);
+    expect(run.items).toHaveLength(0);
+    expect(gems.every((g) => g.pull)).toBe(true);
+    const left = () => gems.some((g) => run.gems.includes(g)) || run.coinDrops.includes(coin);
+    for (let i = 0; i < 600 && left(); i++) {
+      update(run, 1 / 60);
+      if (run.offers) choose(run, 0);
+    }
+    expect(left()).toBe(false);
+    expect(run.coins).toBeGreaterThan(0);
+  });
+
+  it("a Flare kills everything on screen but only scorches a boss", () => {
+    const run = newRun({ seed: 4 });
+    spawnEnemy(run, "bat", 50, 0);
+    spawnEnemy(run, "ghoul", -60, 40);
+    const far = spawnEnemy(run, "bat", 2000, 0);
+    const boss = spawnEnemy(run, "boss", 0, 80);
+    boss.hp = boss.maxHp = 1000;
+    const events = [];
+    useItem(run, "flare", events);
+    expect(run.enemies).toContain(far);
+    expect(run.enemies).toContain(boss);
+    expect(run.enemies).toHaveLength(2);
+    expect(boss.hp).toBeLessThan(boss.maxHp);
+    expect(run.kills).toBe(2);
+    expect(events).toContain("flare");
+  });
+
+  it("an Hourglass freezes the swarm so it neither moves nor bites", () => {
+    const run = newRun({ seed: 5 });
+    run.items.push({ kind: "hourglass", x: 0, y: 1 });
+    const e = spawnEnemy(run, "ghoul", 3, 0);
+    update(run, 1 / 60);
+    expect(run.frozen).toBeGreaterThan(FREEZE_TIME - 0.1);
+    const x = e.x;
+    const hp = run.player.hp;
+    for (let i = 0; i < 60; i++) update(run, 1 / 60);
+    expect(e.x).toBe(x);
+    expect(run.player.hp).toBeGreaterThanOrEqual(hp);
+    for (let i = 0; i < 60 * FREEZE_TIME; i++) update(run, 1 / 60);
+    expect(run.frozen).toBe(0);
+  });
+
+  it("bosses drop a Lodestone beside their chest", () => {
+    const run = newRun({ seed: 6 });
+    const boss = spawnEnemy(run, "boss", 0, 200);
+    boss.maxHp = 1000;
+    boss.hp = 1;
+    boss.reward = 25;
+    run.view = { hw: 1000, hh: 1000 };
+    useItem(run, "flare", []);
+    expect(run.chests).toHaveLength(1);
+    expect(run.items.some((it) => it.kind === "magnet")).toBe(true);
   });
 });

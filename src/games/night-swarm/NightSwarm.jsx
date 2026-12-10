@@ -7,6 +7,7 @@ import { load, save } from "../../lib/storage";
 import ItemIcon from "./Icons.jsx";
 import {
   BOSSES,
+  ITEMS,
   MAX_LEVEL,
   PERK_IDS,
   PERKS,
@@ -202,6 +203,76 @@ function star(ctx, x, y, r, a) {
   ctx.fill();
 }
 
+function drawChest(ctx, x, y, k = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(k, k);
+  ctx.fillStyle = "#8a5a2b";
+  ctx.fillRect(-8, -5, 16, 11);
+  ctx.fillStyle = "#a8743a";
+  ctx.fillRect(-8, -9, 16, 5);
+  ctx.fillStyle = "#ffd23f";
+  ctx.fillRect(-8, -4, 16, 1.5);
+  ctx.fillRect(-1.5, -5, 3, 4);
+  ctx.restore();
+}
+
+// Lodestone (a horseshoe magnet), Flare (a burning star) and Hourglass
+function drawItem(ctx, kind, x, y, t, k = 1, glow = true) {
+  const color = ITEMS[kind].color;
+  ctx.save();
+  ctx.translate(x, y + (glow ? Math.sin(t * 3 + x) * 1.2 : 0));
+  ctx.scale(k, k);
+  if (glow) {
+    const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 18);
+    g.addColorStop(0, color + "88");
+    g.addColorStop(1, color + "00");
+    ctx.fillStyle = g;
+    ctx.fillRect(-18, -18, 36, 36);
+  }
+  if (kind === "magnet") {
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    ctx.arc(0, -1, 5, Math.PI, 0, false);
+    ctx.lineTo(5, 5);
+    ctx.moveTo(-5, -1);
+    ctx.lineTo(-5, 5);
+    ctx.stroke();
+    ctx.fillStyle = "#e8e8f0";
+    ctx.fillRect(-7, 4, 4, 3);
+    ctx.fillRect(3, 4, 4, 3);
+  } else if (kind === "flare") {
+    ctx.rotate(t * 2);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const r = i % 2 ? 3 : 8;
+      const a = (i / 16) * Math.PI * 2;
+      ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    ctx.fill();
+    ctx.fillStyle = "#fff8d0";
+    ctx.beginPath();
+    ctx.arc(0, 0, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.fillStyle = "#c9a36b";
+    ctx.fillRect(-6, -8, 12, 2.5);
+    ctx.fillRect(-6, 5.5, 12, 2.5);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(-4.5, -5.5);
+    ctx.lineTo(4.5, -5.5);
+    ctx.lineTo(0.8, 0);
+    ctx.lineTo(4.5, 5.5);
+    ctx.lineTo(-4.5, 5.5);
+    ctx.lineTo(-0.8, 0);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 function draw(ctx, w, h, run, stick, now) {
   const scale = Math.min(w, h) / VIEW_UNITS;
   const hw = w / 2 / scale;
@@ -267,14 +338,10 @@ function draw(ctx, w, h, run, stick, now) {
     glow.addColorStop(1, "rgb(255 210 63 / 0)");
     ctx.fillStyle = glow;
     ctx.fillRect(c.x - 26, c.y - 26, 52, 52);
-    ctx.fillStyle = "#8a5a2b";
-    ctx.fillRect(c.x - 8, c.y - 5, 16, 11);
-    ctx.fillStyle = "#a8743a";
-    ctx.fillRect(c.x - 8, c.y - 9, 16, 5);
-    ctx.fillStyle = "#ffd23f";
-    ctx.fillRect(c.x - 8, c.y - 4, 16, 1.5);
-    ctx.fillRect(c.x - 1.5, c.y - 5, 3, 4);
+    drawChest(ctx, c.x, c.y);
   }
+
+  for (const it of run.items) if (inView(it.x, it.y, 30)) drawItem(ctx, it.kind, it.x, it.y, t, 0.75);
 
   for (const e of run.enemies) if (inView(e.x, e.y)) drawEnemy(ctx, e, t);
 
@@ -401,22 +468,60 @@ function draw(ctx, w, h, run, stick, now) {
     ctx.fillStyle = "#fff";
     ctx.fillText(run.boss.name, w / 2, 42);
   }
-  // An arrow at the edge of the screen toward a chest out of view
-  for (const c of run.chests) {
-    const dx = (c.x - p.x) * scale;
-    const dy = (c.y - p.y) * scale;
+  // The swarm frozen by an Hourglass, and a Flare's white flash
+  if (run.frozen > 0) {
+    ctx.fillStyle = `rgb(122 215 255 / ${0.16 * Math.min(1, run.frozen)})`;
+    ctx.fillRect(0, 0, w, h);
+  }
+  if (run.flash > 0) {
+    ctx.fillStyle = `rgb(255 244 200 / ${run.flash * 1.4})`;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  // Arrows at the edge of the screen toward chests and drops out of view,
+  // each with a small picture of what is waiting there
+  const targets = [...run.chests.map((c) => ({ ...c, kind: "chest" })), ...run.items];
+  for (const it of targets) {
+    const dx = (it.x - p.x) * scale;
+    const dy = (it.y - p.y) * scale;
     if (Math.abs(dx) < w / 2 - 10 && Math.abs(dy) < h / 2 - 10) continue;
     const a = Math.atan2(dy, dx);
-    const k = Math.min((w / 2 - 22) / Math.abs(Math.cos(a) || 1e-6), (h / 2 - 22) / Math.abs(Math.sin(a) || 1e-6));
+    const k = Math.min((w / 2 - 34) / Math.abs(Math.cos(a) || 1e-6), (h / 2 - 34) / Math.abs(Math.sin(a) || 1e-6));
+    const ax = w / 2 + Math.cos(a) * k;
+    const ay = h / 2 + Math.sin(a) * k;
+    const bob = 1 + Math.sin(t * 6) * 0.08;
     ctx.save();
-    ctx.translate(w / 2 + Math.cos(a) * k, h / 2 + Math.sin(a) * k);
-    ctx.rotate(a);
-    ctx.fillStyle = "#ffd23f";
+    ctx.translate(ax, ay);
+    ctx.fillStyle = "rgb(10 8 24 / 0.75)";
     ctx.beginPath();
-    ctx.moveTo(10, 0);
-    ctx.lineTo(-6, -7);
-    ctx.lineTo(-6, 7);
+    ctx.arc(0, 0, 15, 0, Math.PI * 2);
     ctx.fill();
+    ctx.save();
+    ctx.scale(bob, bob);
+    if (it.kind === "chest") drawChest(ctx, 0, 1, 0.8);
+    else drawItem(ctx, it.kind, 0, 0, t, 1.1, false);
+    ctx.restore();
+    ctx.rotate(a);
+    ctx.fillStyle = it.kind === "chest" ? "#ffd23f" : ITEMS[it.kind].color;
+    ctx.beginPath();
+    ctx.moveTo(26, 0);
+    ctx.lineTo(17, -6);
+    ctx.lineTo(17, 6);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  if (run.notice) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, run.notice.life * 2);
+    ctx.font = "700 20px Bungee, Sono, system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "rgb(10 8 24 / 0.8)";
+    const y = h * 0.3 - (1.6 - run.notice.life) * 12;
+    ctx.strokeText(run.notice.text, w / 2, y);
+    ctx.fillStyle = run.notice.color;
+    ctx.fillText(run.notice.text, w / 2, y);
     ctx.restore();
   }
 
@@ -679,6 +784,11 @@ export default function NightSwarm({ onScore }) {
         } else if (e === "bossdown") sound("win");
         else if (e === "chest") sound("level");
         else if (e === "coin") sound("tick");
+        else if (e === "magnet") sound("gem");
+        else if (e === "flare") {
+          sound("zap");
+          if (navigator.vibrate) navigator.vibrate(80);
+        } else if (e === "hourglass") sound("flip");
         else if (e !== "dead" && e !== "dawn" && e !== "shoot") sound(e);
       }
       const secs = Math.floor(run.time);

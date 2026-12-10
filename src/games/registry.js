@@ -102,6 +102,7 @@ export const GAMES = [
       "Carry up to 4 weapons and 4 passives, each up to level 5.",
       "Max a weapon and own its partner passive, and it can evolve into something far stronger.",
       "The swarm grows all night and bosses arrive at 5, 10 and 14 minutes. Their chests hold a level and coins. Survive 15 minutes to see dawn.",
+      "Watch for rare drops: a Lodestone pulls in every gem and coin on the field, a Flare burns away everything on screen, an Hourglass freezes the swarm. Arrows at the screen edge point to chests and drops out of view.",
       "Spend coins between runs in the lamplighter's shop: more health, damage, speed, rerolls (R) and a second life.",
       "P or Esc pauses. Switching tabs pauses too.",
     ],

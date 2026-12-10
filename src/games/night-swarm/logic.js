@@ -108,6 +108,15 @@ export const PASSIVES = {
   regrow: { name: "Regrowth", about: "Heal 0.5 health a second" },
 };
 
+// Rare drops that do something to the whole field when picked up
+export const ITEMS = {
+  magnet: { name: "Lodestone", about: "Pulls every gem and coin on the field to you", color: "#ff4f6d" },
+  flare: { name: "Flare", about: "Burns away every enemy on screen", color: "#ffd23f" },
+  hourglass: { name: "Hourglass", about: "Freezes the swarm for a few seconds", color: "#7ad7ff" },
+};
+export const MAX_ITEMS = 6;
+export const FREEZE_TIME = 6;
+
 // Permanent upgrades bought with coins between runs
 export const PERKS = {
   vigor: { name: "Vigor", about: "+10 max health", max: 5, cost: 30 },
@@ -196,6 +205,9 @@ export function newRun({ seed = (Math.random() * 2 ** 32) >>> 0, view = { hw: 18
     coins: 0,
     coinDrops: [],
     chests: [],
+    items: [], // Lodestones, Flares and Hourglasses lying on the field
+    frozen: 0, // seconds the swarm stays frozen
+    flash: 0, // seconds left of a Flare's white flash, for drawing
     boss: null, // the boss on the field, if any
     bossesDone: 0,
     rng: seededRandom(seed),
@@ -335,6 +347,8 @@ function kill(run, e, events) {
   if (e.kind === "boss") {
     run.boss = null;
     run.chests.push({ x: e.x, y: e.y, coins: e.reward });
+    // ...and a Lodestone to sweep up everything the fight left behind
+    run.items.push({ kind: "magnet", x: e.x + 18, y: e.y });
     events.push("bossdown");
     return;
   }
@@ -348,6 +362,35 @@ function kill(run, e, events) {
     run.gems.push({ x: e.x, y: e.y, v: xp, pull: false });
   }
   if (run.rng() < (e.kind === "brute" ? 0.25 : 0.006)) run.hearts.push({ x: e.x + 4, y: e.y });
+  if (run.items.length < MAX_ITEMS && run.rng() < (e.kind === "brute" ? 0.06 : 0.0025)) {
+    const roll = run.rng();
+    run.items.push({ kind: roll < 0.5 ? "magnet" : roll < 0.75 ? "flare" : "hourglass", x: e.x - 4, y: e.y - 3 });
+  }
+}
+
+// What each drop does when the player walks over it
+export function useItem(run, kind, events) {
+  const p = run.player;
+  if (kind === "magnet") {
+    for (const g of run.gems) g.pull = g.vac = true;
+    for (const c of run.coinDrops) c.pull = true;
+  } else if (kind === "flare") {
+    const { hw, hh } = run.view;
+    for (const e of run.enemies) {
+      if (e.hp <= 0 || Math.abs(e.x - p.x) > hw + e.r || Math.abs(e.y - p.y) > hh + e.r) continue;
+      if (e.kind === "boss") hit(run, e, e.maxHp * 0.05, events, 0, p, true);
+      else {
+        e.hp = 0;
+        kill(run, e, events);
+      }
+    }
+    run.enemies = run.enemies.filter((e) => e.hp > 0);
+    run.flash = 0.5;
+  } else if (kind === "hourglass") {
+    run.frozen = FREEZE_TIME;
+  }
+  run.notice = { text: `${ITEMS[kind].name}!`, color: ITEMS[kind].color, life: 1.6 };
+  events.push(kind);
 }
 
 function nearestEnemies(run, n) {
@@ -477,6 +520,11 @@ function moveEnemies(run, dt, s, events) {
   const p = run.player;
   const far = spawnDistance(run) * 1.6;
   let hurt = 0;
+  if (run.frozen > 0) {
+    // Frozen solid: nobody moves and nobody bites
+    for (const e of run.enemies) e.flash = Math.max(0, e.flash - dt);
+    return;
+  }
   for (const e of run.enemies) {
     if (e.hp <= 0) continue;
     const dx = p.x - e.x;
@@ -540,7 +588,8 @@ function collect(run, dt, s, events) {
     const d = Math.hypot(dx, dy);
     if (d < s.magnet) g.pull = true;
     if (g.pull) {
-      const v = Math.max(120, 260 - d);
+      // A Lodestone's pull is a rush, quicker the farther the gem has to come
+      const v = g.vac ? Math.max(220, d * 3) : Math.max(120, 260 - d);
       g.x += (dx / (d || 1)) * Math.min(d, v * dt);
       g.y += (dy / (d || 1)) * Math.min(d, v * dt);
     }
@@ -563,9 +612,10 @@ function collect(run, dt, s, events) {
     const dx = p.x - c.x;
     const dy = p.y - c.y;
     const d = Math.hypot(dx, dy);
-    if (d < s.magnet) {
-      c.x += (dx / (d || 1)) * Math.min(d, 180 * dt);
-      c.y += (dy / (d || 1)) * Math.min(d, 180 * dt);
+    if (d < s.magnet || c.pull) {
+      const v = c.pull ? Math.max(220, d * 3) : 180;
+      c.x += (dx / (d || 1)) * Math.min(d, v * dt);
+      c.y += (dy / (d || 1)) * Math.min(d, v * dt);
     }
     if (d < reach) {
       c.taken = true;
@@ -583,6 +633,9 @@ function collect(run, dt, s, events) {
     }
   }
   run.chests = run.chests.filter((c) => !c.taken);
+  const items = run.items;
+  run.items = items.filter((it) => Math.hypot(p.x - it.x, p.y - it.y) >= PLAYER_R + 8);
+  for (const it of items) if (!run.items.includes(it)) useItem(run, it.kind, events);
   while (run.xp >= xpFor(run.level + run.pendingLevels)) {
     run.xp -= xpFor(run.level + run.pendingLevels);
     run.pendingLevels++;
@@ -661,6 +714,9 @@ export function update(run, dt, move = { x: 0, y: 0 }) {
     p.fy = move.y / len;
   }
   p.hurt = Math.max(0, p.hurt - dt);
+  run.frozen = Math.max(0, run.frozen - dt);
+  run.flash = Math.max(0, run.flash - dt);
+  if (run.notice && (run.notice.life -= dt) <= 0) run.notice = null;
   p.hp = Math.min(s.maxHp, p.hp + s.regen * dt);
 
   spawn(run, dt, events);
