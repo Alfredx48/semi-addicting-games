@@ -1,6 +1,8 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { countPlay, useBestScore } from "../lib/progress";
+import { load, save } from "../lib/storage";
+import FpsMeter from "./FpsMeter.jsx";
 import { GameIcon } from "./GameArt.jsx";
 
 // Shared chrome for every game: title, best score, how-to, fullscreen and a
@@ -10,6 +12,12 @@ export default function GameFrame({ game }) {
   const [showHelp, setShowHelp] = useState(false);
   const [best, report] = useBestScore(game.id, game.score?.order);
   const [record, setRecord] = useState(false);
+  const [showFps, setShowFps] = useState(() => load("show-fps", false));
+  const toggleFps = () =>
+    setShowFps((v) => {
+      save("show-fps", !v);
+      return !v;
+    });
   const Game = game.component;
 
   useEffect(() => {
@@ -81,6 +89,9 @@ export default function GameFrame({ game }) {
           <button className="btn small" aria-pressed={full} aria-label={full ? "Exit fullscreen" : "Fullscreen"} onClick={toggleFullscreen}>
             {full ? "✕ Exit" : "Fullscreen"}
           </button>
+          <button className="btn small" aria-pressed={showFps} title="Show frames per second" onClick={toggleFps}>
+            FPS
+          </button>
           <Link className="btn small frame-rate" to={`/reviews?game=${game.id}`}>Rate it</Link>
         </div>
       </div>
@@ -90,6 +101,7 @@ export default function GameFrame({ game }) {
         </div>
       )}
       <div className="frame-stage">
+        {showFps && <FpsMeter />}
         <Suspense fallback={<p className="muted" style={{ textAlign: "center" }}>Inserting coin…</p>}>
           <Game onScore={onScore} best={best} />
         </Suspense>

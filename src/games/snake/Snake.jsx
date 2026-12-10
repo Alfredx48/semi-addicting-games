@@ -84,7 +84,24 @@ function drawPower(ctx, p, cell, now) {
   ctx.restore();
 }
 
-function draw(ctx, game, px, now, flash) {
+// The body as points in cell units. Between moves the head slides into its new
+// cell and the tail slides out of its old one (t runs 0 to 1 over a move), so
+// the snake glides at the screen's frame rate instead of hopping cell to cell.
+function bodyPoints(game, t, prevTail) {
+  const sn = game.snake;
+  const pts = sn.map((c, i) => ({ x: c.x, y: c.y, cut: i > 0 && !adjacent(c, sn[i - 1]) }));
+  if (t >= 1 || sn.length < 2) return pts;
+  if (adjacent(sn[0], sn[1])) {
+    pts[0] = { x: sn[1].x + (sn[0].x - sn[1].x) * t, y: sn[1].y + (sn[0].y - sn[1].y) * t, cut: false };
+  }
+  const last = sn.at(-1);
+  if (prevTail && adjacent(prevTail, last)) {
+    pts.push({ x: prevTail.x + (last.x - prevTail.x) * t, y: prevTail.y + (last.y - prevTail.y) * t, cut: false });
+  }
+  return pts;
+}
+
+function draw(ctx, game, px, now, flash, t = 1, prevTail = null) {
   const cell = px / SIZE;
   ctx.clearRect(0, 0, px, px);
   ctx.fillStyle = BOARD_BG;
@@ -132,17 +149,18 @@ function draw(ctx, game, px, now, flash) {
   // The body: one thick glowing line through the segment centres, broken where it
   // jumps (wrap edges, portals). Ghost mode makes it see-through.
   const ghost = game.effects.ghost > 0;
-  const n = game.snake.length;
+  const pts = bodyPoints(game, t, prevTail);
+  const n = pts.length;
   ctx.globalAlpha = ghost ? 0.45 : 1;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   const dbl = game.effects.double > 0;
   const trace = () => {
     ctx.beginPath();
-    game.snake.forEach((c, i) => {
+    pts.forEach((c, i) => {
       const x = (c.x + 0.5) * cell;
       const y = (c.y + 0.5) * cell;
-      if (i === 0 || !adjacent(c, game.snake[i - 1])) ctx.moveTo(x, y);
+      if (i === 0 || c.cut) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     });
   };
@@ -156,18 +174,18 @@ function draw(ctx, game, px, now, flash) {
   ctx.shadowBlur = 0;
   ctx.lineWidth = cell * 0.66;
   for (let i = n - 1; i > 0; i--) {
-    const a = game.snake[i];
-    const b = game.snake[i - 1];
-    const t = i / n;
-    ctx.strokeStyle = dbl ? `hsl(${280 - t * 40} 100% ${70 - t * 18}%)` : `hsl(${140 - t * 60} 100% ${64 - t * 18}%)`;
+    const a = pts[i];
+    const b = pts[i - 1];
+    const k = i / n;
+    ctx.strokeStyle = dbl ? `hsl(${280 - k * 40} 100% ${70 - k * 18}%)` : `hsl(${140 - k * 60} 100% ${64 - k * 18}%)`;
     ctx.beginPath();
     ctx.moveTo((a.x + 0.5) * cell, (a.y + 0.5) * cell);
-    if (adjacent(a, b)) ctx.lineTo((b.x + 0.5) * cell, (b.y + 0.5) * cell);
+    if (!a.cut) ctx.lineTo((b.x + 0.5) * cell, (b.y + 0.5) * cell);
     else ctx.lineTo((a.x + 0.5) * cell + 0.01, (a.y + 0.5) * cell);
     ctx.stroke();
   }
   // Head with eyes that look where it's going
-  const h = game.snake[0];
+  const h = pts[0];
   const hx = (h.x + 0.5) * cell;
   const hy = (h.y + 0.5) * cell;
   const headColor = flash ? "#ff4f6d" : dbl ? "#e2b6ff" : "#b6ff9e";
@@ -198,6 +216,9 @@ export default function Snake({ onScore }) {
   const [best, setBest] = useState(() => load("snake-best", {}));
   const [popups, setPopups] = useState([]);
   const flashRef = useRef(0);
+  const motionRef = useRef({ at: 0, ms: 1, prevTail: null });
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase; // the last move, for gliding between cells
   const wrapRef = useRef(null);
 
   const syncHud = (g) =>
@@ -259,8 +280,10 @@ export default function Snake({ onScore }) {
     if (phase !== "running") return;
     let timer;
     const tick = () => {
+      const prevTail = gameRef.current.snake.at(-1);
       const g = step(gameRef.current);
       gameRef.current = g;
+      motionRef.current = { at: performance.now(), ms: tickMs(g), prevTail: g.alive ? prevTail : null };
       syncHud(g);
       if (!g.alive) {
         playSound("lose");
@@ -284,7 +307,9 @@ export default function Snake({ onScore }) {
       if (canvas) {
         const px = Math.round(canvas.clientWidth * devicePixelRatio);
         if (canvas.width !== px) canvas.width = canvas.height = px;
-        draw(canvas.getContext("2d"), gameRef.current, px, now, now - flashRef.current < 400);
+        const m = motionRef.current;
+        const t = phaseRef.current === "running" ? Math.min(1, (now - m.at) / m.ms) : 1;
+        draw(canvas.getContext("2d"), gameRef.current, px, now, now - flashRef.current < 400, t, m.prevTail);
       }
       raf = requestAnimationFrame(frame);
     };
