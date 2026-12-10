@@ -209,6 +209,22 @@ button { font: inherit; color: inherit; }
 .frame:fullscreen { overflow: auto; border-radius: 0; }
 .frame:fullscreen .frame-stage { min-height: calc(100vh - 70px); display: grid; align-content: center; }
 
+/* Fullscreen for phones without the Fullscreen API (iPhone): the frame
+   covers the page and fills the visible screen, clear of the notch. */
+.sag-full, .sag-full body { overflow: hidden; overscroll-behavior: none; }
+.frame.is-full {
+  position: fixed; inset: 0; z-index: 50; margin: 0; border: 0; border-radius: 0; box-shadow: none;
+  height: 100vh; height: 100dvh; overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; background: var(--bg-2);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.frame.is-full .frame-bar { padding: 8px 12px; gap: 6px 10px; flex-wrap: nowrap; }
+.frame.is-full .frame-bar h1 { font-size: 1.05rem; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.frame.is-full .frame-best, .frame.is-full .frame-rate { display: none; }
+.frame.is-full .frame-actions { flex-wrap: nowrap; flex: none; }
+.frame.is-full .frame-actions .btn { white-space: nowrap; }
+.frame.is-full .frame-stage { flex: 1; display: grid; align-content: center; padding: 8px; }
+
 /* shared in-game bits */
 .game-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
 .hud { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: center; font-weight: 700; }

@@ -30,16 +30,43 @@ export default function GameFrame({ game }) {
     [report],
   );
 
+  // Real fullscreen where the browser allows it on an element (desktop,
+  // Android, iPad). iPhone Safari and Chrome only allow it for <video>, so
+  // there the frame fills the screen with CSS instead ("full" mode).
+  const [full, setFull] = useState(false);
+  const nativeFull = typeof document !== "undefined" && document.fullscreenEnabled;
+
+  useEffect(() => {
+    if (!nativeFull) return;
+    const sync = () => setFull(document.fullscreenElement === frameRef.current);
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, [nativeFull]);
+
+  useEffect(() => {
+    if (!full || nativeFull) return;
+    const root = document.documentElement;
+    root.classList.add("sag-full");
+    window.scrollTo(0, 0);
+    const onKey = (e) => e.key === "Escape" && setFull(false);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      root.classList.remove("sag-full");
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [full, nativeFull]);
+
   const toggleFullscreen = () => {
+    if (!nativeFull) return setFull((f) => !f);
     if (document.fullscreenElement) document.exitFullscreen();
-    else frameRef.current?.requestFullscreen?.();
+    else frameRef.current?.requestFullscreen?.().catch(() => setFull(true));
   };
 
   return (
-    <section className="frame" ref={frameRef} aria-label={game.title}>
+    <section className={`frame${full && !document.fullscreenElement ? " is-full" : ""}`} ref={frameRef} aria-label={game.title}>
       <div className="frame-bar">
         <h1>
-          <GameIcon game={game} size={36} /> {game.title}
+          <GameIcon game={game} size={full ? 26 : 36} /> {game.title}
         </h1>
         {game.score && (
           <span className="frame-best" aria-live="polite">
@@ -49,12 +76,12 @@ export default function GameFrame({ game }) {
         )}
         <div className="frame-actions">
           <button className="btn small" aria-expanded={showHelp} onClick={() => setShowHelp((s) => !s)}>
-            How to play
+            {full ? "Help" : "How to play"}
           </button>
-          {document.fullscreenEnabled && (
-            <button className="btn small" onClick={toggleFullscreen}>Fullscreen</button>
-          )}
-          <Link className="btn small" to={`/reviews?game=${game.id}`}>Rate it</Link>
+          <button className="btn small" aria-pressed={full} aria-label={full ? "Exit fullscreen" : "Fullscreen"} onClick={toggleFullscreen}>
+            {full ? "✕ Exit" : "Fullscreen"}
+          </button>
+          <Link className="btn small frame-rate" to={`/reviews?game=${game.id}`}>Rate it</Link>
         </div>
       </div>
       {showHelp && (
