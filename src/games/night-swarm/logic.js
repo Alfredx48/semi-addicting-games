@@ -14,6 +14,7 @@ export const MAX_GEMS = 260;
 export const MAX_WEAPONS = 4;
 export const MAX_PASSIVES = 4;
 export const MAX_LEVEL = 5;
+export const EVOLVED = MAX_LEVEL + 1; // a weapon's level once it has evolved
 export const OFFER_COUNT = 3;
 export const HEAL_CHOICE = 40;
 const GRID = 24;
@@ -23,7 +24,16 @@ export const ENEMIES = {
   ghoul: { r: 7, speed: 31, hp: 20, dmg: 13, xp: 2 },
   wisp: { r: 6, speed: 56, hp: 11, dmg: 10, xp: 3, phases: true },
   brute: { r: 12, speed: 25, hp: 110, dmg: 24, xp: 10 },
+  boss: { r: 20, speed: 34, hp: 1, dmg: 32, xp: 0 }, // hp comes from BOSSES
 };
+const BIGGEST_R = 20;
+
+// Each boss arrives at a set time and drops a chest worth a level-up and some coins
+export const BOSSES = [
+  { t: 300, name: "Grave Lord", hp: 1200, color: "#7a2f4f", coins: 25 },
+  { t: 600, name: "Hollow King", hp: 4000, color: "#2f4f7a", coins: 50 },
+  { t: 840, name: "Night Mother", hp: 8500, color: "#5a1f6a", coins: 100 },
+];
 
 // Each weapon level adds to the stats of the levels before it
 export const WEAPONS = {
@@ -37,6 +47,7 @@ export const WEAPONS = {
       { count: 3, text: "+1 bolt" },
       { cd: 0.42, pierce: 2, text: "Faster, and each bolt pierces one more" },
     ],
+    evolve: { with: "haste", name: "Firefly Swarm", text: "Five piercing bolts, fired twice as fast", stats: { cd: 0.22, count: 5, pierce: 4, dmg: 18 } },
   },
   halo: {
     name: "Moon Halo",
@@ -48,6 +59,7 @@ export const WEAPONS = {
       { r: 46, text: "Wider halo" },
       { dmg: 12, tick: 0.35, text: "Burns harder and faster" },
     ],
+    evolve: { with: "heart", name: "Full Moon", text: "A huge halo that heals you as it burns", stats: { r: 62, dmg: 16, tick: 0.3, leech: 0.2 } },
   },
   orbit: {
     name: "Star Orbit",
@@ -59,6 +71,7 @@ export const WEAPONS = {
       { count: 4, r: 42, text: "+1 star, wider circle" },
       { dmg: 22, spin: 4.2, text: "Faster, +6 damage" },
     ],
+    evolve: { with: "boots", name: "Constellation", text: "Six stars on a wide, fast circle", stats: { count: 6, r: 54, dmg: 32, spin: 5, every: 0.3 } },
   },
   storm: {
     name: "Storm Call",
@@ -70,6 +83,7 @@ export const WEAPONS = {
       { dmg: 34, text: "+10 damage" },
       { cd: 1.6, chain: 4, text: "Strikes more often and jumps further" },
     ],
+    evolve: { with: "might", name: "Thunderhead", text: "Three strikes every second, each jumping six times", stats: { cd: 1, strikes: 3, chain: 6, dmg: 46 } },
   },
   shards: {
     name: "Ice Shards",
@@ -81,6 +95,7 @@ export const WEAPONS = {
       { pierce: 5, life: 0.7, text: "Shards fly further and pierce more" },
       { cd: 0.9, count: 7, spread: 1.1, text: "+2 shards, fired more often" },
     ],
+    evolve: { with: "magnet", name: "Blizzard", text: "A full ring of shards that pierce everything", stats: { cd: 0.75, count: 14, spread: Math.PI * 2, pierce: 9, dmg: 16, life: 0.8 } },
   },
 };
 
@@ -93,19 +108,51 @@ export const PASSIVES = {
   regrow: { name: "Regrowth", about: "Heal 0.5 health a second" },
 };
 
+// Permanent upgrades bought with coins between runs
+export const PERKS = {
+  vigor: { name: "Vigor", about: "+10 max health", max: 5, cost: 30 },
+  power: { name: "Power", about: "+5% damage", max: 5, cost: 40 },
+  swift: { name: "Swiftness", about: "+4% move speed", max: 3, cost: 35 },
+  reach: { name: "Reach", about: "+12% pickup range", max: 3, cost: 25 },
+  greed: { name: "Greed", about: "+15% coins", max: 3, cost: 50 },
+  reroll: { name: "Reroll", about: "+1 reroll of the level-up cards each run", max: 3, cost: 60 },
+  revive: { name: "Second Life", about: "Once a run, get back up with half your health", max: 1, cost: 250 },
+};
+export const PERK_IDS = Object.keys(PERKS);
+
+export function perkCost(id, level) {
+  return PERKS[id].cost * (level + 1);
+}
+
+export function buyPerk(bank, id) {
+  const level = bank.perks[id] ?? 0;
+  if (level >= PERKS[id].max) return false;
+  const cost = perkCost(id, level);
+  if (bank.coins < cost) return false;
+  bank.coins -= cost;
+  bank.perks[id] = level + 1;
+  return true;
+}
+
 export function weaponStats(id, level) {
-  return Object.assign({}, ...WEAPONS[id].levels.slice(0, level));
+  const base = Object.assign({}, ...WEAPONS[id].levels.slice(0, Math.min(level, MAX_LEVEL)));
+  return level > MAX_LEVEL ? Object.assign(base, WEAPONS[id].evolve.stats) : base;
+}
+
+export function canEvolve(run, id) {
+  return run.weapons[id] === MAX_LEVEL && (run.passives[WEAPONS[id].evolve.with] ?? 0) > 0;
 }
 
 // Player numbers after passives
 export function stats(run) {
   const p = (id) => run.passives[id] ?? 0;
+  const k = (id) => run.perks?.[id] ?? 0;
   return {
-    might: 1 + p("might") * 0.15,
+    might: (1 + p("might") * 0.15) * (1 + k("power") * 0.05),
     haste: 1 - p("haste") * 0.08,
-    speed: BASE_SPEED * (1 + p("boots") * 0.1),
-    maxHp: BASE_HP + p("heart") * 20,
-    magnet: BASE_MAGNET * (1 + p("magnet") * 0.35),
+    speed: BASE_SPEED * (1 + p("boots") * 0.1) * (1 + k("swift") * 0.04),
+    maxHp: BASE_HP + p("heart") * 20 + k("vigor") * 10,
+    magnet: BASE_MAGNET * (1 + p("magnet") * 0.35) * (1 + k("reach") * 0.12),
     regen: p("regrow") * 0.5,
   };
 }
@@ -141,8 +188,16 @@ export function pickKind(t, roll) {
   return "bat";
 }
 
-export function newRun({ seed = (Math.random() * 2 ** 32) >>> 0, view = { hw: 180, hh: 120 } } = {}) {
+export function newRun({ seed = (Math.random() * 2 ** 32) >>> 0, view = { hw: 180, hh: 120 }, perks = {} } = {}) {
   const run = {
+    perks: { ...perks },
+    rerolls: perks.reroll ?? 0,
+    revives: perks.revive ?? 0,
+    coins: 0,
+    coinDrops: [],
+    chests: [],
+    boss: null, // the boss on the field, if any
+    bossesDone: 0,
     rng: seededRandom(seed),
     time: 0,
     view,
@@ -167,6 +222,7 @@ export function newRun({ seed = (Math.random() * 2 ** 32) >>> 0, view = { hw: 18
     nextId: 1,
     over: null, // "dead" | "dawn"
   };
+  run.player.hp = stats(run).maxHp;
   return run;
 }
 
@@ -188,7 +244,7 @@ function buildGrid(enemies) {
 // Calls fn(enemy) for every living enemy whose body touches the circle (x, y, r)
 export function forEnemiesNear(run, x, y, r, fn) {
   const grid = run.grid ?? buildGrid(run.enemies);
-  const reach = r + 12; // the largest enemy radius
+  const reach = r + BIGGEST_R;
   const x0 = Math.floor((x - reach) / GRID);
   const x1 = Math.floor((x + reach) / GRID);
   const y0 = Math.floor((y - reach) / GRID);
@@ -242,6 +298,16 @@ function spawn(run, dt, events) {
     for (let i = 0; i < count; i++) spawnAround(run, kind, (i / count) * Math.PI * 2);
     events.push("ring");
   }
+  if (run.bossesDone < BOSSES.length && run.time >= BOSSES[run.bossesDone].t) {
+    const b = BOSSES[run.bossesDone++];
+    const e = spawnAround(run, "boss", rng() * Math.PI * 2);
+    e.hp = e.maxHp = b.hp;
+    e.name = b.name;
+    e.color = b.color;
+    e.reward = b.coins;
+    run.boss = e;
+    events.push("boss");
+  }
 }
 
 // ---- Damage ----
@@ -250,6 +316,7 @@ function hit(run, e, dmg, events, push = 0, from = run.player, quiet = false) {
   if (e.hp <= 0) return;
   e.hp -= dmg;
   e.flash = 0.07;
+  if (e.kind === "boss") push *= 0.08;
   if (push) {
     const dx = e.x - from.x;
     const dy = e.y - from.y;
@@ -265,6 +332,14 @@ function hit(run, e, dmg, events, push = 0, from = run.player, quiet = false) {
 function kill(run, e, events) {
   run.kills++;
   events.push("kill");
+  if (e.kind === "boss") {
+    run.boss = null;
+    run.chests.push({ x: e.x, y: e.y, coins: e.reward });
+    events.push("bossdown");
+    return;
+  }
+  const coinOdds = e.kind === "brute" ? 0.5 : 0.025;
+  if (run.coinDrops.length < 60 && run.rng() < coinOdds) run.coinDrops.push({ x: e.x - 3, y: e.y + 2, v: e.kind === "brute" ? 3 : 1 });
   const xp = ENEMIES[e.kind].xp;
   if (run.gems.length >= MAX_GEMS) {
     // Too many on the ground: fold the oldest gem's value into this one
@@ -302,7 +377,12 @@ function fireWeapons(run, dt, s, events) {
       run.cooldowns.halo = (run.cooldowns.halo ?? 0) - dt;
       if (run.cooldowns.halo <= 0) {
         run.cooldowns.halo += w.tick * s.haste;
-        forEnemiesNear(run, p.x, p.y, w.r, (e) => hit(run, e, dmg, events, 6, p, true));
+        let burned = 0;
+        forEnemiesNear(run, p.x, p.y, w.r, (e) => {
+          burned++;
+          hit(run, e, dmg, events, 6, p, true);
+        });
+        if (w.leech && burned) p.hp = Math.min(s.maxHp, p.hp + Math.min(6, burned * w.leech));
       }
       continue;
     }
@@ -337,7 +417,8 @@ function fireWeapons(run, dt, s, events) {
     } else if (id === "shards") {
       const face = Math.atan2(p.fy, p.fx);
       for (let i = 0; i < w.count; i++) {
-        const a = face + (w.count === 1 ? 0 : (i / (w.count - 1) - 0.5) * w.spread);
+        const ring = w.spread >= Math.PI * 2;
+        const a = ring ? face + (i / w.count) * w.spread : face + (w.count === 1 ? 0 : (i / (w.count - 1) - 0.5) * w.spread);
         run.shots.push({ kind: "shard", x: p.x, y: p.y, vx: Math.cos(a) * w.speed, vy: Math.sin(a) * w.speed, dmg, pierce: w.pierce, life: w.life, r: 3, hit: [] });
       }
       events.push("shoot");
@@ -478,6 +559,30 @@ function collect(run, dt, s, events) {
     }
   }
   run.hearts = run.hearts.filter((h) => !h.taken);
+  for (const c of run.coinDrops) {
+    const dx = p.x - c.x;
+    const dy = p.y - c.y;
+    const d = Math.hypot(dx, dy);
+    if (d < s.magnet) {
+      c.x += (dx / (d || 1)) * Math.min(d, 180 * dt);
+      c.y += (dy / (d || 1)) * Math.min(d, 180 * dt);
+    }
+    if (d < reach) {
+      c.taken = true;
+      run.coins += c.v;
+      events.push("coin");
+    }
+  }
+  run.coinDrops = run.coinDrops.filter((c) => !c.taken);
+  for (const c of run.chests) {
+    if (Math.hypot(p.x - c.x, p.y - c.y) < PLAYER_R + 10) {
+      c.taken = true;
+      run.coins += c.coins;
+      run.pendingLevels++;
+      events.push("chest");
+    }
+  }
+  run.chests = run.chests.filter((c) => !c.taken);
   while (run.xp >= xpFor(run.level + run.pendingLevels)) {
     run.xp -= xpFor(run.level + run.pendingLevels);
     run.pendingLevels++;
@@ -493,7 +598,8 @@ export function offerPool(run) {
   const nPassives = Object.keys(run.passives).length;
   for (const id of Object.keys(WEAPONS)) {
     const lvl = run.weapons[id] ?? 0;
-    if (lvl ? lvl < MAX_LEVEL : nWeapons < MAX_WEAPONS) pool.push({ kind: "weapon", id, level: lvl + 1 });
+    if (canEvolve(run, id)) pool.push({ kind: "evolve", id, level: EVOLVED });
+    else if (lvl ? lvl < MAX_LEVEL : nWeapons < MAX_WEAPONS) pool.push({ kind: "weapon", id, level: lvl + 1 });
   }
   for (const id of Object.keys(PASSIVES)) {
     const lvl = run.passives[id] ?? 0;
@@ -508,13 +614,23 @@ export function makeOffers(run) {
     const j = Math.floor(run.rng() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
+  // An evolution that is ready always makes it onto the cards
+  pool.sort((a, b) => (b.kind === "evolve") - (a.kind === "evolve"));
   return pool.length ? pool.slice(0, OFFER_COUNT) : [{ kind: "heal", id: "heal", level: 0 }];
+}
+
+// Swap the cards for a fresh draw, if the run has a reroll left
+export function reroll(run) {
+  if (!run.offers || run.rerolls <= 0) return false;
+  run.rerolls--;
+  run.offers = makeOffers(run);
+  return true;
 }
 
 export function choose(run, index) {
   const offer = run.offers?.[index];
   if (!offer) return false;
-  if (offer.kind === "weapon") run.weapons[offer.id] = offer.level;
+  if (offer.kind === "weapon" || offer.kind === "evolve") run.weapons[offer.id] = offer.level;
   else if (offer.kind === "passive") {
     run.passives[offer.id] = offer.level;
     if (offer.id === "heart") run.player.hp += 20;
@@ -565,7 +681,19 @@ export function update(run, dt, move = { x: 0, y: 0 }) {
   for (const st of run.strikes) st.life -= dt;
   run.strikes = run.strikes.filter((st) => st.life > 0);
 
-  if (p.hp <= 0) {
+  if (p.hp <= 0 && run.revives > 0) {
+    // Second Life: back up at half health, and the crowd close by is blown away
+    run.revives--;
+    p.hp = s.maxHp / 2;
+    run.grid = buildGrid(run.enemies);
+    forEnemiesNear(run, p.x, p.y, 90, (e) => {
+      if (e.kind === "boss") hit(run, e, e.maxHp * 0.1, events, 0, p, true);
+      else kill(run, (e.hp = 0, e), events);
+    });
+    run.grid = null;
+    run.enemies = run.enemies.filter((e) => e.hp > 0);
+    events.push("revive");
+  } else if (p.hp <= 0) {
     p.hp = 0;
     run.over = "dead";
     events.push("dead");
@@ -583,4 +711,11 @@ export function update(run, dt, move = { x: 0, y: 0 }) {
 export function formatClock(seconds) {
   const s = Math.floor(seconds);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+// Coins a finished run pays: what was picked up, plus a little for every minute
+// survived and a bonus for reaching dawn, all raised by Greed
+export function runCoins(run) {
+  const base = run.coins + Math.floor(run.time / 60) * 3 + (run.over === "dawn" ? 60 : 0);
+  return Math.round(base * (1 + (run.perks?.greed ?? 0) * 0.15));
 }

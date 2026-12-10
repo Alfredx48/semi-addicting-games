@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   BASE_HP,
+  BOSSES,
   ENEMIES,
+  EVOLVED,
+  buyPerk,
+  canEvolve,
+  makeOffers,
+  perkCost,
+  reroll,
+  runCoins,
   MAX_LEVEL,
   MAX_PASSIVES,
   MAX_WEAPONS,
@@ -242,16 +250,16 @@ describe("levelling up", () => {
   it("full slots only offer upgrades to what you own, and maxed items drop out", () => {
     const run = quiet();
     run.weapons = { bolt: 5, halo: 1, orbit: 1, storm: 1 };
-    run.passives = { might: 1, haste: 1, boots: 1, heart: 5 };
+    run.passives = { might: 1, regrow: 1, boots: 1, heart: 5 }; // no Haste, so the bolt can't evolve yet
     const pool = offerPool(run);
     expect(Object.keys(run.weapons)).toHaveLength(MAX_WEAPONS);
     expect(Object.keys(run.passives)).toHaveLength(MAX_PASSIVES);
-    expect(pool.map((o) => o.id).sort()).toEqual(["boots", "halo", "haste", "might", "orbit", "storm"]);
+    expect(pool.map((o) => o.id).sort()).toEqual(["boots", "halo", "might", "orbit", "regrow", "storm"]);
   });
 
   it("with everything maxed, a level offers a heal", () => {
     const run = quiet();
-    run.weapons = Object.fromEntries(Object.keys(WEAPONS).slice(0, 4).map((id) => [id, MAX_LEVEL]));
+    run.weapons = Object.fromEntries(Object.keys(WEAPONS).slice(0, 4).map((id) => [id, EVOLVED]));
     run.passives = Object.fromEntries(Object.keys(PASSIVES).slice(0, 4).map((id) => [id, MAX_LEVEL]));
     run.player.hp = 10;
     run.xp = xpFor(1);
@@ -263,11 +271,179 @@ describe("levelling up", () => {
 });
 
 it("every enemy kind has the numbers the game needs", () => {
-  for (const e of Object.values(ENEMIES)) for (const k of ["r", "speed", "hp", "dmg", "xp"]) expect(e[k]).toBeGreaterThan(0);
+  for (const [kind, e] of Object.entries(ENEMIES))
+    for (const k of ["r", "speed", "hp", "dmg", "xp"]) if (!(kind === "boss" && k === "xp")) expect(e[k]).toBeGreaterThan(0);
 });
 
 it("formats the clock as minutes and seconds", () => {
   expect(formatClock(0)).toBe("0:00");
   expect(formatClock(65.9)).toBe("1:05");
   expect(formatClock(900)).toBe("15:00");
+});
+
+describe("evolutions", () => {
+  it("a maxed weapon with its partner passive offers an evolution, first on the cards", () => {
+    const run = quiet();
+    run.weapons = { bolt: MAX_LEVEL };
+    run.passives = { haste: 1 };
+    expect(canEvolve(run, "bolt")).toBe(true);
+    const offers = makeOffers(run);
+    expect(offers[0]).toEqual({ kind: "evolve", id: "bolt", level: EVOLVED });
+    run.offers = offers;
+    run.pendingLevels = 1;
+    choose(run, 0);
+    expect(run.weapons.bolt).toBe(EVOLVED);
+    expect(canEvolve(run, "bolt")).toBe(false);
+    expect(offerPool(run).some((o) => o.id === "bolt")).toBe(false);
+  });
+
+  it("needs both halves", () => {
+    const run = quiet();
+    run.weapons = { bolt: 4 };
+    run.passives = { haste: 1 };
+    expect(canEvolve(run, "bolt")).toBe(false);
+    run.weapons = { bolt: MAX_LEVEL };
+    run.passives = { might: 1 };
+    expect(canEvolve(run, "bolt")).toBe(false);
+  });
+
+  it("every evolution is stronger than level 5 and names a real passive", () => {
+    for (const [id, w] of Object.entries(WEAPONS)) {
+      expect(PASSIVES[w.evolve.with]).toBeTruthy();
+      expect(weaponStats(id, EVOLVED).dmg).toBeGreaterThan(weaponStats(id, MAX_LEVEL).dmg);
+    }
+  });
+
+  it("Blizzard fires a full ring", () => {
+    const run = quiet();
+    run.weapons = { shards: EVOLVED };
+    run.enemies = [];
+    update(run, 0.02, still);
+    const shards = run.shots.filter((b) => b.kind === "shard");
+    expect(shards).toHaveLength(weaponStats("shards", EVOLVED).count);
+    const angles = new Set(shards.map((b) => Math.round(Math.atan2(b.vy, b.vx) * 10)));
+    expect(angles.size).toBe(shards.length);
+  });
+
+  it("Full Moon heals as it burns", () => {
+    const run = quiet();
+    run.weapons = { halo: EVOLVED };
+    run.player.hp = 50;
+    for (let i = 0; i < 6; i++) spawnEnemy(run, "brute", 30 + i, 30);
+    update(run, 0.02, still);
+    expect(run.player.hp).toBeGreaterThan(50);
+  });
+});
+
+describe("bosses", () => {
+  const toBoss = (run, i = 0) => {
+    run.time = BOSSES[i].t - 0.01;
+    run.bossesDone = i;
+    run.ringsDone = 5;
+    return update(run, 0.02, still);
+  };
+
+  it("arrive on time with their own health", () => {
+    const run = quiet();
+    const events = toBoss(run);
+    expect(events).toContain("boss");
+    expect(run.boss).toBeTruthy();
+    expect(run.boss.name).toBe(BOSSES[0].name);
+    expect(run.boss.maxHp).toBe(BOSSES[0].hp);
+    expect(run.bossesDone).toBe(1);
+  });
+
+  it("drop a chest that pays a level and coins", () => {
+    const run = quiet();
+    toBoss(run);
+    const boss = run.boss;
+    boss.hp = 1;
+    boss.x = run.player.x + 30;
+    boss.y = run.player.y;
+    run.weapons = { halo: 1 };
+    run.player.hp = 1e6;
+    const events = [];
+    for (let i = 0; i < 20 && run.boss; i++) events.push(...update(run, 0.05, still));
+    expect(events).toContain("bossdown");
+    expect(run.chests).toHaveLength(1);
+    run.chests[0].x = run.player.x;
+    run.chests[0].y = run.player.y;
+    const before = run.pendingLevels;
+    const got = update(run, 0.02, still);
+    expect(got).toContain("chest");
+    expect(run.coins).toBe(BOSSES[0].coins);
+    expect(run.pendingLevels + (run.level - 1)).toBeGreaterThan(before);
+  });
+
+  it("barely get pushed around", () => {
+    const run = quiet();
+    toBoss(run);
+    const boss = run.boss;
+    const before = { x: boss.x, y: boss.y };
+    boss.kx = 0;
+    boss.ky = 0;
+    // A shot straight into it
+    run.shots.push({ kind: "bolt", x: boss.x - 5, y: boss.y, vx: 200, vy: 0, dmg: 1, pierce: 1, life: 1, r: 3, hit: [] });
+    update(run, 0.01, still);
+    expect(Math.abs(boss.kx)).toBeLessThan(1);
+    expect(Math.hypot(boss.x - before.x, boss.y - before.y)).toBeLessThan(5);
+  });
+});
+
+describe("coins and perks", () => {
+  it("perks raise the player's numbers", () => {
+    const base = stats(newRun({ seed: 1 }));
+    const run = newRun({ seed: 1, perks: { vigor: 2, power: 1, swift: 1, reach: 1 } });
+    const s = stats(run);
+    expect(s.maxHp).toBe(base.maxHp + 20);
+    expect(run.player.hp).toBe(s.maxHp);
+    expect(s.might).toBeCloseTo(base.might * 1.05);
+    expect(s.speed).toBeGreaterThan(base.speed);
+    expect(s.magnet).toBeGreaterThan(base.magnet);
+  });
+
+  it("buys perks with coins, at rising prices, up to a cap", () => {
+    const bank = { coins: 1000, perks: {} };
+    expect(buyPerk(bank, "vigor")).toBe(true);
+    expect(bank.coins).toBe(1000 - perkCost("vigor", 0));
+    expect(perkCost("vigor", 1)).toBeGreaterThan(perkCost("vigor", 0));
+    bank.coins = 1e6;
+    while (buyPerk(bank, "revive"));
+    expect(bank.perks.revive).toBe(1);
+    expect(buyPerk({ coins: 0, perks: {} }, "greed")).toBe(false);
+  });
+
+  it("rerolls swap the cards, while they last", () => {
+    const run = newRun({ seed: 3, perks: { reroll: 1 } });
+    run.offers = makeOffers(run);
+    expect(reroll(run)).toBe(true);
+    expect(run.rerolls).toBe(0);
+    expect(reroll(run)).toBe(false);
+  });
+
+  it("Second Life gets you back up once", () => {
+    const run = newRun({ seed: 3, perks: { revive: 1 } });
+    run.player.hp = -1;
+    spawnEnemy(run, "bat", 5, 0);
+    const events = update(run, 0.02, still);
+    expect(events).toContain("revive");
+    expect(run.over).toBe(null);
+    expect(run.player.hp).toBeGreaterThan(0);
+    expect(run.enemies.filter((e) => e.kind === "bat")).toHaveLength(0);
+    run.player.hp = -1;
+    update(run, 0.02, still);
+    expect(run.over).toBe("dead");
+  });
+
+  it("a run pays its coins, more for dawn and with Greed", () => {
+    const run = newRun({ seed: 1 });
+    run.coins = 10;
+    run.time = 300;
+    run.over = "dead";
+    expect(runCoins(run)).toBe(10 + 15);
+    run.over = "dawn";
+    expect(runCoins(run)).toBe(10 + 15 + 60);
+    run.perks.greed = 2;
+    expect(runCoins(run)).toBe(Math.round(85 * 1.3));
+  });
 });

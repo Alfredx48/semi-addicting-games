@@ -26,7 +26,7 @@ replaces `main`, which is what Netlify deploys.
 | 2 | Tic-Tac-Toe | Classics | 2022 original, now the full portfolio version | ✅ main game (Ultimate and Online next) |
 | 3 | Neon Snake | Arcade | new | ✅ |
 | 4 | Brick Drop (falling blocks) | Puzzle | new | |
-| 5 | Night Swarm (bullet heaven roguelite) | Action | new | ✅ core run (pass 1 of 2) |
+| 5 | Night Swarm (bullet heaven roguelite) | Action | new | ✅ |
 | 6 | Neon Ricochet | Action | portfolio | ✅ |
 | 7 | Memory Match | Puzzle | portfolio | |
 | 8 | Rock Paper Scissors Sim | Toys | portfolio | ✅ |
@@ -53,12 +53,12 @@ The plan as agreed in chat; ✅ marks what's built on the `v2` branch.
    `src/lib`: `gameLoop.js` (frame loop, pause on tab switch, sharp canvas, seeded random,
    daily seed) and `oneButton.js` (hold or tap by keyboard, mouse or touch).
 6. **Night Swarm,** in two passes: first the core run ✅ (moving, weapons that fire on their own,
-   enemy waves, XP gems, pick 1 of 3 upgrades), then the long-term hooks (weapon evolutions,
+   enemy waves, XP gems, pick 1 of 3 upgrades), then the long-term hooks ✅ (weapon evolutions,
    bosses, unlocks bought with coins between runs).
 7. **The remaining portfolio games:** Tic-Tac-Toe's extra modes (Orbit ✅, Endless ✅, Online ✅;
-   Ultimate is not coming to this site), then Living Garden and Rock Paper Scissors Sim.
-8. **Neon Ricochet,** the largest port.
-9. **Type Defense, Critter Launch, Tower Defense Lite.**
+   Ultimate is not coming to this site), then Living Garden and Rock Paper Scissors Sim. ✅
+8. **Neon Ricochet,** the largest port. ✅
+9. **Type Defense, Critter Launch, Tower Defense Lite.** ✅
 10. Extras: achievements page, global leaderboards (a `scores` table in Supabase).
 
 Each game is one pull request: a logic module with tests first, then the screen, then

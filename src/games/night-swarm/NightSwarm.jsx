@@ -6,7 +6,14 @@ import { playSound } from "../../lib/sound";
 import { load, save } from "../../lib/storage";
 import ItemIcon from "./Icons.jsx";
 import {
+  BOSSES,
   MAX_LEVEL,
+  PERK_IDS,
+  PERKS,
+  buyPerk,
+  perkCost,
+  reroll,
+  runCoins,
   MAX_PASSIVES,
   MAX_WEAPONS,
   PASSIVES,
@@ -27,7 +34,7 @@ const VIEW_UNITS = 230; // world units across the screen's shorter side
 const STICK = 42; // pixels of drag for full speed
 const RESTART_DELAY_MS = 800;
 // The shortest gap between two of the same sound, so a big fight doesn't become noise
-const SOUND_GAP = { hit: 70, kill: 60, gem: 45, hurt: 260, zap: 120 };
+const SOUND_GAP = { hit: 70, kill: 60, gem: 45, hurt: 260, zap: 120, tick: 60 };
 
 const KEYS = {
   ArrowUp: [0, -1], KeyW: [0, -1],
@@ -124,6 +131,41 @@ function drawEnemy(ctx, e, t) {
     ctx.fillStyle = "#123";
     ctx.fillRect(e.x - 2.5, e.y - 1.5, 1.6, 2.2);
     ctx.fillRect(e.x + 0.9, e.y - 1.5, 1.6, 2.2);
+  } else if (e.kind === "boss") {
+    // A tall cloaked figure with a crown and burning eyes
+    const sway = Math.sin(t * 3 + e.id) * 1.5;
+    ctx.fillStyle = "rgb(0 0 0 / 0.35)";
+    ctx.beginPath();
+    ctx.ellipse(e.x, e.y + 19, 18, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // It's hit all the time, so its flash is a soft lightening rather than pure white
+    ctx.fillStyle = e.color;
+    ctx.beginPath();
+    ctx.moveTo(e.x, e.y - 22);
+    ctx.quadraticCurveTo(e.x + 22, e.y - 10, e.x + 18 + sway, e.y + 18);
+    ctx.lineTo(e.x + 8, e.y + 13);
+    ctx.lineTo(e.x, e.y + 19);
+    ctx.lineTo(e.x - 8, e.y + 13);
+    ctx.lineTo(e.x - 18 + sway, e.y + 18);
+    ctx.quadraticCurveTo(e.x - 22, e.y - 10, e.x, e.y - 22);
+    ctx.fill();
+    if (white) {
+      ctx.fillStyle = "rgb(255 255 255 / 0.25)";
+      ctx.fill();
+    }
+    ctx.fillStyle = "#ffd23f";
+    ctx.beginPath();
+    ctx.moveTo(e.x - 9, e.y - 18);
+    ctx.lineTo(e.x - 9, e.y - 28);
+    ctx.lineTo(e.x - 4, e.y - 22);
+    ctx.lineTo(e.x, e.y - 30);
+    ctx.lineTo(e.x + 4, e.y - 22);
+    ctx.lineTo(e.x + 9, e.y - 28);
+    ctx.lineTo(e.x + 9, e.y - 18);
+    ctx.fill();
+    ctx.fillStyle = "#ff3b3b";
+    ctx.fillRect(e.x - 7, e.y - 9, 4, 3);
+    ctx.fillRect(e.x + 3, e.y - 9, 4, 3);
   } else {
     ctx.fillStyle = white ? "#fff" : "#7a2f4f";
     ctx.beginPath();
@@ -211,6 +253,29 @@ function draw(ctx, w, h, run, stick, now) {
     ctx.fill();
   }
 
+  for (const c of run.coinDrops) {
+    if (!inView(c.x, c.y)) continue;
+    const squash = 0.35 + 0.65 * Math.abs(Math.cos(t * 4 + c.x));
+    ctx.fillStyle = "#ffd23f";
+    ctx.beginPath();
+    ctx.ellipse(c.x, c.y, (c.v > 1 ? 3.6 : 2.8) * squash, c.v > 1 ? 3.6 : 2.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (const c of run.chests) {
+    const glow = ctx.createRadialGradient(c.x, c.y, 2, c.x, c.y, 26);
+    glow.addColorStop(0, "rgb(255 210 63 / 0.5)");
+    glow.addColorStop(1, "rgb(255 210 63 / 0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(c.x - 26, c.y - 26, 52, 52);
+    ctx.fillStyle = "#8a5a2b";
+    ctx.fillRect(c.x - 8, c.y - 5, 16, 11);
+    ctx.fillStyle = "#a8743a";
+    ctx.fillRect(c.x - 8, c.y - 9, 16, 5);
+    ctx.fillStyle = "#ffd23f";
+    ctx.fillRect(c.x - 8, c.y - 4, 16, 1.5);
+    ctx.fillRect(c.x - 1.5, c.y - 5, 3, 4);
+  }
+
   for (const e of run.enemies) if (inView(e.x, e.y)) drawEnemy(ctx, e, t);
 
   // The player: a hooded lamplighter, lamp held the way they face
@@ -259,7 +324,7 @@ function draw(ctx, w, h, run, stick, now) {
   for (const b of run.shots) {
     if (!inView(b.x, b.y)) continue;
     if (b.kind === "bolt") {
-      ctx.fillStyle = "rgb(255 210 63 / 0.35)";
+      ctx.fillStyle = run.weapons.bolt > MAX_LEVEL ? "rgb(120 255 160 / 0.4)" : "rgb(255 210 63 / 0.35)";
       ctx.beginPath();
       ctx.arc(b.x, b.y, 4.5, 0, Math.PI * 2);
       ctx.fill();
@@ -323,6 +388,38 @@ function draw(ctx, w, h, run, stick, now) {
   ctx.fillStyle = "#3df2ff";
   ctx.fillRect(0, 0, w * Math.min(1, run.xp / need), 7);
 
+  // The boss's health along the top, under the XP bar
+  if (run.boss) {
+    const bw = Math.min(w - 24, 420);
+    const bx = (w - bw) / 2;
+    ctx.fillStyle = "rgb(0 0 0 / 0.6)";
+    ctx.fillRect(bx, 16, bw, 10);
+    ctx.fillStyle = "#ff4f6d";
+    ctx.fillRect(bx, 16, bw * Math.max(0, run.boss.hp / run.boss.maxHp), 10);
+    ctx.font = "700 12px Sono, system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#fff";
+    ctx.fillText(run.boss.name, w / 2, 42);
+  }
+  // An arrow at the edge of the screen toward a chest out of view
+  for (const c of run.chests) {
+    const dx = (c.x - p.x) * scale;
+    const dy = (c.y - p.y) * scale;
+    if (Math.abs(dx) < w / 2 - 10 && Math.abs(dy) < h / 2 - 10) continue;
+    const a = Math.atan2(dy, dx);
+    const k = Math.min((w / 2 - 22) / Math.abs(Math.cos(a) || 1e-6), (h / 2 - 22) / Math.abs(Math.sin(a) || 1e-6));
+    ctx.save();
+    ctx.translate(w / 2 + Math.cos(a) * k, h / 2 + Math.sin(a) * k);
+    ctx.rotate(a);
+    ctx.fillStyle = "#ffd23f";
+    ctx.beginPath();
+    ctx.moveTo(10, 0);
+    ctx.lineTo(-6, -7);
+    ctx.lineTo(-6, 7);
+    ctx.fill();
+    ctx.restore();
+  }
+
   // The touch stick
   if (stick.active) {
     ctx.strokeStyle = "rgb(255 255 255 / 0.35)";
@@ -341,7 +438,11 @@ const loadoutOf = (run) => ({ weapons: { ...run.weapons }, passives: { ...run.pa
 
 function Loadout({ loadout }) {
   const slot = (kind, id, level) => (
-    <li key={kind + id} title={`${(kind === "w" ? WEAPONS : PASSIVES)[id].name}, level ${level}`}>
+    <li
+      key={kind + id}
+      className={level > MAX_LEVEL ? "evolved" : undefined}
+      title={level > MAX_LEVEL ? `${WEAPONS[id].evolve.name} (evolved)` : `${(kind === "w" ? WEAPONS : PASSIVES)[id].name}, level ${level}`}
+    >
       <ItemIcon id={id} size={22} />
       <span className="ns-pips" aria-hidden="true">
         {Array.from({ length: MAX_LEVEL }, (_, i) => <i key={i} className={i < level ? "on" : undefined} />)}
@@ -359,6 +460,10 @@ function Loadout({ loadout }) {
 
 function offerInfo(offer) {
   if (offer.kind === "heal") return { name: "Second Wind", text: "Heal 40 health", tag: "" };
+  if (offer.kind === "evolve") {
+    const ev = WEAPONS[offer.id].evolve;
+    return { name: ev.name, text: ev.text, tag: "Evolution" };
+  }
   if (offer.kind === "weapon") {
     const w = WEAPONS[offer.id];
     return { name: w.name, text: w.levels[offer.level - 1].text, tag: offer.level === 1 ? "New weapon" : `Level ${offer.level}` };
@@ -371,14 +476,18 @@ export default function NightSwarm({ onScore }) {
   const canvasRef = useRef(null);
   const boardRef = useRef(null);
   const firstCard = useRef(null);
-  const runRef = useRef(newRun());
+  const [bank, setBank] = useState(() => ({ coins: 0, perks: {}, ...load("swarm-bank", {}) }));
+  const bankRef = useRef(bank);
+  bankRef.current = bank;
+  const runRef = useRef(null);
+  if (!runRef.current) runRef.current = newRun({ perks: bank.perks });
   const keys = useRef(new Set());
   const stick = useRef({ active: false, id: null, ox: 0, oy: 0, x: 0, y: 0 });
   const lastSound = useRef({});
   const endedAt = useRef(0);
   const [phase, setPhase] = useState("ready"); // ready | playing | paused | over
   const [offers, setOffers] = useState(null);
-  const [hud, setHud] = useState({ time: 0, level: 1, kills: 0 });
+  const [hud, setHud] = useState({ time: 0, level: 1, kills: 0, coins: 0, rerolls: 0 });
   const [loadout, setLoadout] = useState(() => loadoutOf(runRef.current));
   const [best, setBest] = useState(() => load("swarm-best", 0));
   const [result, setResult] = useState(null);
@@ -393,10 +502,10 @@ export default function NightSwarm({ onScore }) {
   };
 
   const start = () => {
-    runRef.current = newRun();
+    runRef.current = newRun({ perks: bankRef.current.perks });
     keys.current.clear();
     setOffers(null);
-    setHud({ time: 0, level: 1, kills: 0 });
+    setHud({ time: 0, level: 1, kills: 0, coins: 0, rerolls: runRef.current.rerolls });
     setLoadout(loadoutOf(runRef.current));
     setResult(null);
     setPhase("playing");
@@ -417,7 +526,11 @@ export default function NightSwarm({ onScore }) {
       playSound("lose");
       if (navigator.vibrate) navigator.vibrate(150);
     }
-    setResult({ dawn: run.over === "dawn", seconds, level: run.level, kills: run.kills, record: record && best > 0 });
+    const coins = runCoins(run);
+    const nextBank = { ...bankRef.current, coins: bankRef.current.coins + coins };
+    setBank(nextBank);
+    save("swarm-bank", nextBank);
+    setResult({ dawn: run.over === "dawn", seconds, level: run.level, kills: run.kills, record: record && best > 0, coins });
     onScore?.(seconds);
     setPhase("over");
   };
@@ -429,6 +542,24 @@ export default function NightSwarm({ onScore }) {
     setOffers(run.offers);
     setLoadout(loadoutOf(run));
     setHud((h) => ({ ...h, level: run.level }));
+  };
+
+  const doReroll = () => {
+    const run = runRef.current;
+    if (!reroll(run)) return;
+    playSound("flip");
+    setOffers(run.offers);
+    setHud((h) => ({ ...h, rerolls: run.rerolls }));
+  };
+
+  const buy = (id) => {
+    const next = structuredClone(bankRef.current);
+    if (!buyPerk(next, id)) return;
+    setBank(next);
+    save("swarm-bank", next);
+    playSound("match");
+    // The waiting run should start with the new perk
+    if (phaseRef.current !== "playing" && phaseRef.current !== "paused") runRef.current = newRun({ perks: next.perks });
   };
 
   // Keyboard: move, pause, and number keys for level-up choices
@@ -446,6 +577,12 @@ export default function NightSwarm({ onScore }) {
       if (run.offers && p === "playing" && /^Digit[1-3]$/.test(e.code)) {
         pick(Number(e.code.slice(5)) - 1);
         e.preventDefault();
+      } else if (run.offers && p === "playing" && e.code === "KeyR") {
+        if (reroll(run)) {
+          playSound("flip");
+          setOffers(run.offers);
+          setHud((h) => ({ ...h, rerolls: run.rerolls }));
+        }
       } else if (e.code === "Escape" || e.code === "KeyP") {
         if (p === "playing" && !run.offers) setPhase("paused");
         else if (p === "paused") setPhase("playing");
@@ -534,12 +671,22 @@ export default function NightSwarm({ onScore }) {
           sound("level");
           stick.current.active = false;
           setOffers(run.offers);
-        } else if (e === "heal") sound("match");
+        } else if (e === "heal" || e === "revive") sound("match");
         else if (e === "ring") sound("draw");
+        else if (e === "boss") {
+          sound("lose");
+          if (navigator.vibrate) navigator.vibrate([60, 60, 60]);
+        } else if (e === "bossdown") sound("win");
+        else if (e === "chest") sound("level");
+        else if (e === "coin") sound("tick");
         else if (e !== "dead" && e !== "dawn" && e !== "shoot") sound(e);
       }
       const secs = Math.floor(run.time);
-      setHud((h) => (h.time === secs && h.kills === run.kills && h.level === run.level ? h : { time: secs, level: run.level, kills: run.kills }));
+      setHud((h) =>
+        h.time === secs && h.kills === run.kills && h.level === run.level && h.coins === run.coins
+          ? h
+          : { time: secs, level: run.level, kills: run.kills, coins: run.coins, rerolls: run.rerolls },
+      );
       if (run.over && !run.reported) {
         run.reported = true;
         finish(run);
@@ -572,6 +719,7 @@ export default function NightSwarm({ onScore }) {
         <div title="Time until dawn"><span>Dawn in</span>{formatClock(left)}</div>
         <div><span>Level</span>{hud.level}</div>
         <div><span>Kills</span>{hud.kills}</div>
+        <div className="ns-coins"><span>Coins</span>{phase === "playing" || phase === "paused" ? hud.coins : bank.coins}</div>
         <div><span>Best</span>{formatClock(best)}</div>
       </div>
 
@@ -585,7 +733,12 @@ export default function NightSwarm({ onScore }) {
               {offers.map((o, i) => {
                 const info = offerInfo(o);
                 return (
-                  <button key={o.kind + o.id} ref={i === 0 ? firstCard : undefined} className="ns-card" onClick={() => pick(i)}>
+                  <button
+                    key={o.kind + o.id}
+                    ref={i === 0 ? firstCard : undefined}
+                    className={`ns-card${o.kind === "evolve" ? " evolve" : ""}`}
+                    onClick={() => pick(i)}
+                  >
                     <kbd aria-hidden="true">{i + 1}</kbd>
                     <ItemIcon id={o.id} size={36} />
                     <strong>{info.name}</strong>
@@ -595,6 +748,11 @@ export default function NightSwarm({ onScore }) {
                 );
               })}
             </div>
+            {hud.rerolls > 0 && (
+              <button className="btn small ns-reroll" onClick={doReroll}>
+                Reroll ({hud.rerolls} left)
+              </button>
+            )}
           </div>
         )}
 
@@ -607,6 +765,7 @@ export default function NightSwarm({ onScore }) {
                   {result.dawn ? "You survived the whole night" : `Survived ${formatClock(result.seconds)}`} · level {result.level} · {result.kills} kills
                 </p>
                 {result.record && <p className="ns-best">New best!</p>}
+                <p className="ns-earned">+{result.coins} coins for the shop below</p>
                 <button className="btn" onClick={start}>Play again</button>
               </>
             ) : phase === "paused" ? (
@@ -619,7 +778,8 @@ export default function NightSwarm({ onScore }) {
                 <p className="banner">Night Swarm</p>
                 <p className="ns-keys">
                   Move with WASD or the arrows, or drag anywhere on the field. Your weapons fire on their own.
-                  Survive until dawn: {RUN_LENGTH / 60} minutes.
+                  Survive until dawn: {RUN_LENGTH / 60} minutes. Bosses come at{" "}
+                  {BOSSES.map((b) => formatClock(b.t)).join(", ")}.
                 </p>
                 <button className="btn" onClick={start}>Start</button>
               </>
@@ -629,6 +789,50 @@ export default function NightSwarm({ onScore }) {
       </div>
 
       <Loadout loadout={loadout} />
+
+      {(phase === "ready" || phase === "over") && (
+        <section className="ns-shop" aria-label="The lamplighter's shop">
+          <h3>
+            The lamplighter's shop <span>{bank.coins} coins</span>
+          </h3>
+          <p className="ns-shop-note">
+            Upgrades here last for every run. Max a weapon and own its partner passive to evolve it in a run.
+          </p>
+          <ul>
+            {PERK_IDS.map((id) => {
+              const level = bank.perks[id] ?? 0;
+              const maxed = level >= PERKS[id].max;
+              const cost = perkCost(id, level);
+              return (
+                <li key={id}>
+                  <div>
+                    <strong>{PERKS[id].name}</strong>
+                    <span>{PERKS[id].about}</span>
+                    <span className="ns-perk-pips" aria-label={`Level ${level} of ${PERKS[id].max}`}>
+                      {Array.from({ length: PERKS[id].max }, (_, i) => (
+                        <i key={i} className={i < level ? "on" : undefined} />
+                      ))}
+                    </span>
+                  </div>
+                  <button className="btn small" disabled={maxed || bank.coins < cost} onClick={() => buy(id)}>
+                    {maxed ? "Maxed" : `${cost} coins`}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <details className="ns-evolutions">
+            <summary>Evolutions</summary>
+            <ul>
+              {Object.entries(WEAPONS).map(([id, w]) => (
+                <li key={id}>
+                  <ItemIcon id={id} size={20} /> {w.name} + {PASSIVES[w.evolve.with].name} → <strong>{w.evolve.name}</strong>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </section>
+      )}
     </div>
   );
 }
