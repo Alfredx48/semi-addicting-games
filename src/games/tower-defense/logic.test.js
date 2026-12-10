@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  ARMORY_COST,
+  buyArmory,
+  buyPerk,
+  perkCost,
+  SPECS,
+  specialize,
+  starsFor,
   build,
   canBuild,
   ENEMIES,
@@ -199,5 +206,144 @@ describe("waves", () => {
     expect(game.over).toBe(true);
     expect(game.won).toBe(false);
     expect(events.at(-1).type).toBe("over");
+  });
+});
+
+const freeTile = (game) => {
+  for (let c = 0; c < game.map.cols; c++) for (let r = 0; r < game.map.rows; r++) if (canBuild(game, c, r)) return { c, r };
+};
+const maxed = (game, kind) => {
+  const { c, r } = freeTile(game);
+  const t = build(game, kind, c, r);
+  upgrade(game, t);
+  upgrade(game, t);
+  return t;
+};
+
+describe("specialisations", () => {
+  it("open up only at level 3, cost gold and change the tower's numbers", () => {
+    const game = newGame();
+    game.gold = 5000;
+    const { c, r } = freeTile(game);
+    const t = build(game, "dart", c, r);
+    expect(specialize(game, t, "sniper")).toBe(false);
+    upgrade(game, t);
+    upgrade(game, t);
+    expect(upgradeCost(t)).toBe(null);
+    const gold = game.gold;
+    expect(specialize(game, t, "sniper")).toBe(true);
+    expect(game.gold).toBe(gold - SPECS.dart.sniper.cost);
+    expect(t.level).toBe(4);
+    expect(stat(t, "range")).toBe(SPECS.dart.sniper.range);
+    expect(stat(t, "damage")).toBe(SPECS.dart.sniper.damage);
+    expect(specialize(game, t, "gatling")).toBe(false);
+    expect(sellValue(t)).toBe(Math.floor(t.spent * 0.7));
+  });
+
+  it("a Sniper's shots ignore armour", () => {
+    const game = newGame();
+    game.gold = 5000;
+    const t = maxed(game, "dart");
+    specialize(game, t, "sniper");
+    game.enemies.push({ id: 999, kind: "tank", hp: 1000, maxHp: 1000, dist: 1, chill: 0, slow: 1, frozen: 0, shred: 0, x: t.c + 0.5, y: t.r + 1.5 });
+    run(game, 0.5);
+    const tank = game.enemies.find((e) => e.id === 999);
+    expect(1000 - tank.hp).toBe(SPECS.dart.sniper.damage);
+  });
+
+  it("a Blizzard chills everything in range at once", () => {
+    const game = newGame();
+    game.gold = 5000;
+    const t = maxed(game, "frost");
+    specialize(game, t, "blizzard");
+    for (let i = 0; i < 4; i++)
+      game.enemies.push({ id: 900 + i, kind: "grunt", hp: 500, maxHp: 500, dist: 1, chill: 0, slow: 1, frozen: 0, shred: 0, x: t.c + 0.5 + (i % 2) * 0.8, y: t.r + 0.5 + Math.floor(i / 2) * 0.8 });
+    update(game, 1 / 30);
+    expect(game.enemies.filter((e) => e.id >= 900).every((e) => e.slow < 1)).toBe(true);
+  });
+
+  it("Deep Freeze stops an enemy in its tracks", () => {
+    const game = newGame();
+    game.gold = 5000;
+    const t = maxed(game, "frost");
+    specialize(game, t, "deepfreeze");
+    game.enemies.push({ id: 999, kind: "grunt", hp: 5000, maxHp: 5000, dist: 0, chill: 0, slow: 1, frozen: 0, shred: 0, ...pointAt(game.map, 0) });
+    const e = game.enemies[0];
+    Object.assign(e, { x: t.c + 0.5, y: t.r + 1 });
+    run(game, 0.3);
+    expect(e.frozen).toBeGreaterThan(0);
+    const d = e.dist;
+    update(game, 0.1);
+    expect(e.dist).toBe(d);
+  });
+
+  it("an Armour Breaker strips armour so other towers hit harder", () => {
+    const game = newGame();
+    game.gold = 5000;
+    const t = maxed(game, "cannon");
+    specialize(game, t, "breaker");
+    game.enemies.push({ id: 999, kind: "tank", hp: 5000, maxHp: 5000, dist: 1, chill: 0, slow: 1, frozen: 0, shred: 0, x: t.c + 0.5, y: t.r + 1.5 });
+    run(game, 1);
+    expect(game.enemies[0].shred).toBeGreaterThan(0);
+  });
+});
+
+describe("the armory", () => {
+  it("raises damage for every tower of a kind, three times at most", () => {
+    const game = newGame();
+    game.gold = 5000;
+    const { c, r } = freeTile(game);
+    const t = build(game, "cannon", c, r);
+    const before = stat(t, "damage", game);
+    expect(buyArmory(game, "cannon")).toBe(true);
+    expect(stat(t, "damage", game)).toBeCloseTo(before * 1.15);
+    expect(buyArmory(game, "cannon")).toBe(true);
+    expect(buyArmory(game, "cannon")).toBe(true);
+    expect(buyArmory(game, "cannon")).toBe(false);
+    expect(game.gold).toBe(5000 - TOWERS.cannon.cost[0] - ARMORY_COST.reduce((a, b) => a + b));
+  });
+
+  it("costs gold you have", () => {
+    const game = newGame();
+    game.gold = 50;
+    expect(buyArmory(game, "dart")).toBe(false);
+    expect(game.armory.dart).toBe(0);
+  });
+});
+
+describe("the workshop", () => {
+  it("sells perks for stars that change new games", () => {
+    const bank = { stars: 100, perks: {} };
+    expect(buyPerk(bank, "purse")).toBe(true);
+    expect(buyPerk(bank, "walls")).toBe(true);
+    expect(buyPerk(bank, "dart")).toBe(true);
+    const game = newGame({ perks: bank.perks });
+    expect(game.gold).toBe(START_GOLD + 25);
+    expect(game.lives).toBe(START_LIVES + 3);
+    const { c, r } = freeTile(game);
+    const t = build(game, "dart", c, r);
+    expect(stat(t, "damage", game)).toBeCloseTo(TOWERS.dart.damage[0] * 1.1);
+    expect(stat(t, "range", game)).toBeCloseTo(TOWERS.dart.range[0] * 1.05);
+  });
+
+  it("stops at the top level and when stars run out", () => {
+    const bank = { stars: 1000, perks: {} };
+    for (let i = 0; i < 3; i++) expect(buyPerk(bank, "frost")).toBe(true);
+    expect(buyPerk(bank, "frost")).toBe(false);
+    expect(perkCost("frost", 3)).toBe(null);
+    const poor = { stars: 2, perks: {} };
+    expect(buyPerk(poor, "dart")).toBe(false);
+  });
+
+  it("pays a star a wave and a bonus for a win", () => {
+    const game = newGame();
+    game.cleared = 7;
+    expect(starsFor(game)).toBe(7);
+    game.cleared = WAVES;
+    game.won = true;
+    game.lives = 3;
+    expect(starsFor(game)).toBe(WAVES + 10);
+    game.lives = game.startLives;
+    expect(starsFor(game)).toBe(WAVES + 15);
   });
 });

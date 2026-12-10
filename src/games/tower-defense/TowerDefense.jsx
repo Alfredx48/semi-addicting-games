@@ -6,14 +6,25 @@ import { playSound } from "../../lib/sound";
 import { load, save } from "../../lib/storage";
 import { toast } from "../../lib/toast";
 import {
+  ARMORY_BONUS,
+  ARMORY_COST,
+  armoryCost,
   build,
+  buyArmory,
+  buyPerk,
   canBuild,
   ENEMIES,
   MAX_TOWER_LEVEL,
   newGame,
+  PERK_IDS,
+  PERKS,
+  perkCost,
   sell,
   sellValue,
   sendWave,
+  SPECS,
+  specialize,
+  starsFor,
   stat,
   TOWER_IDS,
   TOWERS,
@@ -108,11 +119,11 @@ function draw(ctx, w, h, game, view) {
     ctx.stroke();
   };
   const sel = game.towers.find((t) => t.id === view.selected);
-  if (sel) ring(sel.c + 0.5, sel.r + 0.5, stat(sel, "range"), "#ffffff");
+  if (sel) ring(sel.c + 0.5, sel.r + 0.5, stat(sel, "range", game), "#ffffff");
   const ghost = view.ghost;
   if (ghost && !sel) {
     const ok = canBuild(game, ghost.c, ghost.r) && game.gold >= TOWERS[view.kind].cost[0];
-    ring(ghost.c + 0.5, ghost.r + 0.5, TOWERS[view.kind].range[0], ok ? "#ffffff" : "#ff4f6d");
+    ring(ghost.c + 0.5, ghost.r + 0.5, stat({ kind: view.kind, level: 1 }, "range", game), ok ? "#ffffff" : "#ff4f6d");
     ctx.fillStyle = ok ? "rgb(255 255 255 / 0.35)" : "rgb(255 60 80 / 0.35)";
     ctx.fillRect(ghost.c + 0.08, ghost.r + 0.08, 0.84, 0.84);
   }
@@ -155,9 +166,23 @@ function draw(ctx, w, h, game, view) {
       }
     }
     ctx.restore();
-    // Level pips
-    ctx.fillStyle = "#fff";
-    for (let i = 0; i < t.level; i++) ctx.fillRect(t.c + 0.2 + i * 0.13, t.r + 0.76, 0.09, 0.09);
+    // Level pips; a specialised tower gets a gold star instead
+    if (t.spec) {
+      ctx.fillStyle = "#ffd23f";
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI) / 5;
+        const rr = i % 2 ? 0.06 : 0.14;
+        ctx.lineTo(t.c + 0.22 + Math.cos(a) * rr, t.r + 0.78 + Math.sin(a) * rr);
+      }
+      ctx.fill();
+      ctx.strokeStyle = "#ffd23f";
+      ctx.lineWidth = 0.05;
+      ctx.strokeRect(t.c + 0.06, t.r + 0.06, 0.88, 0.88);
+    } else {
+      ctx.fillStyle = "#fff";
+      for (let i = 0; i < t.level; i++) ctx.fillRect(t.c + 0.2 + i * 0.13, t.r + 0.76, 0.09, 0.09);
+    }
   }
 
   // Enemies
@@ -167,7 +192,7 @@ function draw(ctx, w, h, game, view) {
     ctx.beginPath();
     ctx.ellipse(e.x, e.y + def.size * 0.8, def.size, def.size * 0.4, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = e.slow < 1 ? "#9fe8ff" : def.color;
+    ctx.fillStyle = e.frozen > 0 ? "#e6fbff" : e.slow < 1 ? "#9fe8ff" : def.color;
     ctx.beginPath();
     ctx.arc(e.x, e.y, def.size, 0, Math.PI * 2);
     ctx.fill();
@@ -206,12 +231,12 @@ function draw(ctx, w, h, game, view) {
   for (const s of game.shells) {
     ctx.fillStyle = s.kind === "cannon" ? "#2a2238" : TOWERS[s.kind].color;
     ctx.beginPath();
-    ctx.arc(s.x, s.y, s.kind === "cannon" ? 0.1 : 0.06, 0, Math.PI * 2);
+    ctx.arc(s.x, s.y, s.kind === "cannon" ? (s.spec === "mortar" ? 0.14 : 0.1) : s.spec === "sniper" ? 0.09 : 0.06, 0, Math.PI * 2);
     ctx.fill();
   }
   for (const b of game.booms) {
-    ctx.strokeStyle = `rgb(255 140 60 / ${b.life})`;
-    ctx.fillStyle = `rgb(255 200 80 / ${b.life * 0.35})`;
+    ctx.strokeStyle = b.frost ? `rgb(127 220 255 / ${b.life * 0.8})` : `rgb(255 140 60 / ${b.life})`;
+    ctx.fillStyle = b.frost ? `rgb(127 220 255 / ${b.life * 0.18})` : `rgb(255 200 80 / ${b.life * 0.35})`;
     ctx.lineWidth = 0.08;
     ctx.beginPath();
     ctx.arc(b.x, b.y, b.r * (1.1 - b.life * 0.5), 0, Math.PI * 2);
@@ -224,7 +249,10 @@ function draw(ctx, w, h, game, view) {
 export default function TowerDefense({ onScore }) {
   const canvasRef = useRef(null);
   const gameRef = useRef(null);
-  if (!gameRef.current) gameRef.current = newGame({ portrait: isPortrait() });
+  const [bank, setBank] = useState(() => ({ stars: 0, perks: {}, ...load("tdl-bank", {}) }));
+  const bankRef = useRef(bank);
+  bankRef.current = bank;
+  if (!gameRef.current) gameRef.current = newGame({ portrait: isPortrait(), perks: bank.perks });
   const view = useRef({ tile: 40, ox: 0, oy: 0, ghost: null, selected: null, kind: "dart" });
   const [kind, setKind] = useState("dart");
   const [selected, setSelected] = useState(null);
@@ -241,12 +269,12 @@ export default function TowerDefense({ onScore }) {
   const portrait = game.map.rows > game.map.cols;
 
   function snapshot(g) {
-    return { gold: g.gold, lives: g.lives, wave: g.wave, cleared: g.cleared, active: g.active, over: g.over };
+    return { gold: g.gold, lives: g.lives, wave: g.wave, cleared: g.cleared, active: g.active, over: g.over, armory: { ...g.armory }, towers: g.towers.length };
   }
   const refresh = () => setHud(snapshot(gameRef.current));
 
   const restart = () => {
-    gameRef.current = newGame({ portrait: isPortrait() });
+    gameRef.current = newGame({ portrait: isPortrait(), perks: bankRef.current.perks });
     setSelected(null);
     setResult(null);
     setPaused(false);
@@ -271,7 +299,13 @@ export default function TowerDefense({ onScore }) {
       confetti();
       playSound("win");
     } else playSound("lose");
-    setResult({ won: g.won, cleared: g.cleared, lives: g.lives, kills: g.kills, record: record && best > 0 });
+    const stars = starsFor(g);
+    if (stars) {
+      const next = { ...bankRef.current, stars: bankRef.current.stars + stars };
+      setBank(next);
+      save("tdl-bank", next);
+    }
+    setResult({ won: g.won, cleared: g.cleared, lives: g.lives, kills: g.kills, stars, record: record && best > 0 });
     onScore?.(g.cleared);
   };
 
@@ -338,6 +372,34 @@ export default function TowerDefense({ onScore }) {
   const doUpgrade = () => {
     if (selTower && upgrade(gameRef.current, selTower)) {
       playSound("match");
+      refresh();
+    }
+  };
+  const doSpec = (spec) => {
+    if (selTower && specialize(gameRef.current, selTower, spec)) {
+      playSound("win");
+      refresh();
+    }
+  };
+  const doArmory = (k) => {
+    if (buyArmory(gameRef.current, k)) {
+      playSound("level");
+      refresh();
+    } else if (armoryCost(gameRef.current, k) != null) {
+      toast(`The ${TOWERS[k].label.toLowerCase()} armory upgrade costs $${armoryCost(gameRef.current, k)}`);
+      playSound("miss");
+    }
+  };
+  // Workshop perks change the next game; before the first wave they apply at once
+  const fresh = !hud.active && hud.wave === 0 && hud.towers === 0;
+  const doPerk = (id) => {
+    const next = { stars: bank.stars, perks: { ...bank.perks } };
+    if (!buyPerk(next, id)) return;
+    setBank(next);
+    save("tdl-bank", next);
+    playSound("match");
+    if (fresh) {
+      gameRef.current = newGame({ portrait: isPortrait(), perks: next.perks });
       refresh();
     }
   };
@@ -481,6 +543,7 @@ export default function TowerDefense({ onScore }) {
               {result.kills} enemies stopped.
             </p>
             {result.record && <p className="tdl-best">New best!</p>}
+            {result.stars > 0 && <p className="tdl-stars">+{result.stars} ★ for the workshop below</p>}
             <button className="btn primary" onClick={restart}>
               Play again
             </button>
@@ -493,22 +556,36 @@ export default function TowerDefense({ onScore }) {
           <TowerIcon kind={selTower.kind} size={36} />
           <div className="tdl-info">
             <strong>
-              {TOWERS[selTower.kind].label} tower · level {selTower.level}
+              {selTower.spec
+                ? `${SPECS[selTower.kind][selTower.spec].label} · fully upgraded`
+                : `${TOWERS[selTower.kind].label} tower · level ${selTower.level}`}
             </strong>
             <span>
-              Damage {stat(selTower, "damage")} · range {stat(selTower, "range")} · {selTower.kills} kills
+              Damage {Math.round(stat(selTower, "damage", game))} · range {stat(selTower, "range", game).toFixed(1)} ·{" "}
+              {(1 / stat(selTower, "rate")).toFixed(1)} shots/s · {selTower.kills} kills
             </span>
           </div>
-          <button
-            className="btn small"
-            onClick={doUpgrade}
-            disabled={selTower.level >= MAX_TOWER_LEVEL || hud.gold < upgradeCost(selTower)}
-          >
-            {selTower.level >= MAX_TOWER_LEVEL ? "Maxed" : `Upgrade $${upgradeCost(selTower)}`}
-          </button>
+          {selTower.level < MAX_TOWER_LEVEL && (
+            <button className="btn small" onClick={doUpgrade} disabled={hud.gold < upgradeCost(selTower)}>
+              Upgrade ${upgradeCost(selTower)}
+            </button>
+          )}
           <button className="btn small" onClick={doSell}>
             Sell +${sellValue(selTower)}
           </button>
+          {selTower.level === MAX_TOWER_LEVEL && (
+            <div className="tdl-specs" role="group" aria-label="Choose a specialisation">
+              <p>Level 3 reached: pick a specialisation</p>
+              {Object.entries(SPECS[selTower.kind]).map(([id, sp]) => (
+                <button key={id} className="tdl-spec" onClick={() => doSpec(id)} disabled={hud.gold < sp.cost}>
+                  <strong>
+                    {sp.label} <b>${sp.cost}</b>
+                  </strong>
+                  <em>{sp.about}</em>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       ) : (
         <div className="tdl-picker" role="radiogroup" aria-label="Tower to build">
@@ -533,12 +610,64 @@ export default function TowerDefense({ onScore }) {
           ))}
         </div>
       )}
+      {!hud.over && (
+        <div className="tdl-armory" role="group" aria-label="Armory: upgrade every tower of a kind">
+          <span className="tdl-armory-title" title="Makes every tower of that kind hit harder, built or not">Armory</span>
+          {TOWER_IDS.map((id) => {
+            const rank = hud.armory[id];
+            const cost = ARMORY_COST[rank];
+            return (
+              <button key={id} className="tdl-arm" onClick={() => doArmory(id)} disabled={cost == null || hud.gold < cost}>
+                <TowerIcon kind={id} size={22} />
+                <span>
+                  <strong>
+                    {{ dart: "Darts", cannon: "Cannons", frost: "Frost" }[id]} +{Math.round(ARMORY_BONUS * 100)}%
+                  </strong>
+                  <em>
+                    <span className="tdl-pips" aria-label={`rank ${rank} of ${ARMORY_COST.length}`}>
+                      {ARMORY_COST.map((_, i) => (i < rank ? "●" : "○")).join("")}
+                    </span>{" "}
+                    {cost == null ? "maxed" : `$${cost}`}
+                  </em>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
       <p className="tdl-help">
         {portrait || window.matchMedia?.("(hover: none)").matches
           ? "Tap grass to see a tower's range, tap again to build. Tap a tower to upgrade or sell it."
           : "Click grass to build. Click a tower to upgrade (U) or sell (S) it. Space sends the next wave."}
         {!hud.active && !hud.over && hud.wave > 0 && ` Clearing wave ${next} pays $${waveReward(next)}.`}
       </p>
+      {(fresh || hud.over) && (
+        <section className="tdl-shop" aria-label="Workshop: permanent upgrades">
+          <h2>
+            Workshop <span>{bank.stars} ★</span>
+          </h2>
+          <p className="tdl-shop-sub">
+            Earn a star for every wave you hold, and more for saving the castle. Upgrades last for every game
+            {fresh ? " and apply right away." : ", starting with the next."}
+          </p>
+          <div className="tdl-perks">
+            {PERK_IDS.map((id) => {
+              const level = bank.perks[id] ?? 0;
+              const cost = perkCost(id, level);
+              return (
+                <button key={id} className="tdl-perk" onClick={() => doPerk(id)} disabled={cost == null || bank.stars < cost}>
+                  <strong>{PERKS[id].label}</strong>
+                  <em>{PERKS[id].about}</em>
+                  <span>
+                    {Array.from({ length: PERKS[id].max }, (_, i) => (i < level ? "●" : "○")).join("")}{" "}
+                    {cost == null ? "maxed" : `${cost} ★`}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
