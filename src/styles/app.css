@@ -206,6 +206,10 @@ button { font: inherit; color: inherit; }
 .howto { padding: 14px 22px; background: var(--panel-2); border-bottom: 2px solid var(--line); }
 .howto ul { margin: 0; padding-left: 20px; }
 .frame-stage { padding: clamp(10px, 3vw, 28px); background: var(--bg-2); }
+/* Games are for tapping, not selecting: a long drag on a phone otherwise
+   selects the HUD text and pops up iOS's Copy / Search menu */
+.frame-bar, .frame-stage { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.frame-stage input, .frame-stage textarea { -webkit-user-select: text; user-select: text; }
 .frame:fullscreen { overflow: auto; border-radius: 0; }
 .frame:fullscreen .frame-stage { min-height: calc(100vh - 70px); display: grid; align-content: center; }
 
