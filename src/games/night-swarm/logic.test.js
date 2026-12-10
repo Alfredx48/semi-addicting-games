@@ -6,6 +6,7 @@ import {
   EVOLVED,
   FREEZE_TIME,
   useItem,
+  recommend,
   buyPerk,
   canEvolve,
   makeOffers,
@@ -512,5 +513,47 @@ describe("field drops", () => {
     useItem(run, "flare", []);
     expect(run.chests).toHaveLength(1);
     expect(run.items.some((it) => it.kind === "magnet")).toBe(true);
+  });
+});
+
+describe("recommended pick", () => {
+  it("always recommends an evolution", () => {
+    const run = newRun({ seed: 7 });
+    const offers = [{ kind: "passive", id: "might", level: 1 }, { kind: "evolve", id: "bolt", level: EVOLVED }, { kind: "weapon", id: "halo", level: 1 }];
+    expect(recommend(run, offers).index).toBe(1);
+  });
+
+  it("recommends the partner passive for a weapon you have levelled", () => {
+    const run = newRun({ seed: 8 });
+    run.weapons = { bolt: 4, halo: 1, orbit: 1 };
+    const offers = [{ kind: "passive", id: "might", level: 1 }, { kind: "passive", id: "haste", level: 1 }, { kind: "weapon", id: "storm", level: 1 }];
+    const tip = recommend(run, offers);
+    expect(tip.index).toBe(1);
+    expect(tip.why).toMatch(/Firefly Swarm/);
+  });
+
+  it("wants a second weapon early on", () => {
+    const run = newRun({ seed: 9 });
+    const offers = [{ kind: "passive", id: "boots", level: 1 }, { kind: "weapon", id: "orbit", level: 1 }, { kind: "weapon", id: "bolt", level: 2 }];
+    expect(recommend(run, offers).index).toBe(1);
+  });
+
+  it("asks for health when you are nearly dead", () => {
+    const run = newRun({ seed: 10 });
+    run.weapons = { bolt: 2, halo: 2, orbit: 2 };
+    run.player.hp = 10;
+    const offers = [{ kind: "passive", id: "boots", level: 1 }, { kind: "passive", id: "regrow", level: 1 }, { kind: "weapon", id: "orbit", level: 3 }];
+    expect(recommend(run, offers).index).toBe(1);
+  });
+
+  it("gives a reason for every offer it can be shown", () => {
+    const run = newRun({ seed: 11 });
+    for (let i = 0; i < 200; i++) {
+      run.pendingLevels = 1;
+      run.offers = makeOffers(run);
+      const tip = recommend(run);
+      expect(tip.why.length).toBeGreaterThan(5);
+      choose(run, tip.index);
+    }
   });
 });

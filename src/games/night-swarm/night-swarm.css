@@ -72,3 +72,9 @@
 .ns-evolutions ul { display: grid; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; }
 .ns-evolutions li { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .ns-evolutions strong { color: var(--text); }
+
+/* The card a seasoned player would take */
+.ns-card.best { border-color: var(--accent-2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-2) 30%, transparent); }
+.ns-tip { font-size: 0.75rem; line-height: 1.3; color: var(--text); margin-top: 4px; }
+.ns-tip b { display: block; color: var(--accent-2); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
+@media (max-width: 600px) { .ns-tip { grid-column: 2; } }

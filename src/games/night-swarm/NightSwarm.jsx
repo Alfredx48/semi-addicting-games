@@ -13,6 +13,7 @@ import {
   PERKS,
   buyPerk,
   perkCost,
+  recommend,
   reroll,
   runCoins,
   MAX_PASSIVES,
@@ -840,13 +841,16 @@ export default function NightSwarm({ onScore }) {
           <div className="ns-overlay ns-levelup" role="dialog" aria-label="Level up: choose one">
             <p className="banner">Level up!</p>
             <div className="ns-cards">
-              {offers.map((o, i) => {
+              {(() => {
+                const tip = recommend(runRef.current, offers);
+                return offers.map((o, i) => {
                 const info = offerInfo(o);
+                const best = tip?.index === i && offers.length > 1;
                 return (
                   <button
                     key={o.kind + o.id}
                     ref={i === 0 ? firstCard : undefined}
-                    className={`ns-card${o.kind === "evolve" ? " evolve" : ""}`}
+                    className={`ns-card${o.kind === "evolve" ? " evolve" : ""}${best ? " best" : ""}`}
                     onClick={() => pick(i)}
                   >
                     <kbd aria-hidden="true">{i + 1}</kbd>
@@ -854,9 +858,15 @@ export default function NightSwarm({ onScore }) {
                     <strong>{info.name}</strong>
                     {info.tag && <em>{info.tag}</em>}
                     <span>{info.text}</span>
+                    {best && (
+                      <small className="ns-tip">
+                        <b>★ Recommended</b> {tip.why}
+                      </small>
+                    )}
                   </button>
                 );
-              })}
+              });
+              })()}
             </div>
             {hud.rerolls > 0 && (
               <button className="btn small ns-reroll" onClick={doReroll}>

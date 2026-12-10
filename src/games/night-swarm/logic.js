@@ -672,6 +672,48 @@ export function makeOffers(run) {
   return pool.length ? pool.slice(0, OFFER_COUNT) : [{ kind: "heal", id: "heal", level: 0 }];
 }
 
+// Which card a seasoned player would take, and why. Scores each offer:
+// evolutions first, then finishing a weapon whose partner you hold, then the
+// partner passive for a weapon you have, then filling empty weapon slots.
+export function scoreOffer(run, offer) {
+  const s = stats(run);
+  const hurt = run.player.hp / s.maxHp < 0.35;
+  const nWeapons = Object.keys(run.weapons).length;
+  if (offer.kind === "evolve") return { score: 100, why: "Evolves into something far stronger" };
+  if (offer.kind === "heal") return { score: 10, why: "Nothing left to learn: take the health" };
+  if (offer.kind === "weapon") {
+    const w = WEAPONS[offer.id];
+    const partner = PASSIVES[w.evolve.with].name;
+    if (offer.level === 1) {
+      if (nWeapons < 2) return { score: 55, why: "A second weapon covers far more ground" };
+      if (nWeapons < 3) return { score: 38, why: "Fills an empty weapon slot" };
+      return { score: 22, why: "Your last weapon slot" };
+    }
+    const hasPartner = (run.passives[w.evolve.with] ?? 0) > 0;
+    if (offer.level === MAX_LEVEL && hasPartner) return { score: 80, why: `Maxes it, and you have ${partner}: it can evolve next` };
+    if (hasPartner) return { score: 50 + offer.level * 3, why: `Heading for ${w.evolve.name} (you have ${partner})` };
+    return { score: 36 + offer.level * 3, why: offer.level === MAX_LEVEL ? "Maxes out a weapon you rely on" : "Levels up a weapon you already use" };
+  }
+  const p = PASSIVES[offer.id];
+  // A passive that is the missing half of an evolution
+  const partnerOf = Object.keys(run.weapons).find((id) => WEAPONS[id].evolve.with === offer.id);
+  if (offer.level === 1 && partnerOf) {
+    const lvl = run.weapons[partnerOf];
+    return { score: 44 + lvl * 6, why: `Needed to evolve ${WEAPONS[partnerOf].name} into ${WEAPONS[partnerOf].evolve.name}` };
+  }
+  if (hurt && (offer.id === "heart" || offer.id === "regrow")) return { score: 60, why: "You're low on health" };
+  const base = { might: 30, haste: 28, heart: 22, regrow: 20, boots: 18, magnet: 16 }[offer.id] ?? 18;
+  return { score: base - (offer.level - 1) * 2, why: offer.level === 1 ? `${p.about}, for every weapon` : `More ${p.name.toLowerCase()}: ${p.about}` };
+}
+
+export function recommend(run, offers = run.offers) {
+  if (!offers?.length) return null;
+  let best = 0;
+  const scored = offers.map((o) => scoreOffer(run, o));
+  scored.forEach((x, i) => x.score > scored[best].score && (best = i));
+  return { index: best, why: scored[best].why };
+}
+
 // Swap the cards for a fresh draw, if the run has a reroll left
 export function reroll(run) {
   if (!run.offers || run.rerolls <= 0) return false;
