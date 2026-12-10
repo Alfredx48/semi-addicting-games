@@ -24,6 +24,7 @@ export default function Segmented({ label, options, value, onChange, disabled })
             className={checked ? "active" : undefined}
             disabled={disabled}
             title={option.title}
+            aria-label={option.ariaLabel}
             onKeyDown={onKeyDown}
             onClick={() => onChange(option.value)}
           >

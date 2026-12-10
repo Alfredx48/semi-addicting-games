@@ -29,7 +29,7 @@ replaces `main`, which is what Netlify deploys.
 | 5 | Night Swarm (bullet heaven roguelite) | Action | new | ✅ core run (pass 1 of 2) |
 | 6 | Neon Ricochet | Action | portfolio | |
 | 7 | Memory Match | Puzzle | portfolio | |
-| 8 | Rock Paper Scissors Sim | Toys | portfolio | |
+| 8 | Rock Paper Scissors Sim | Toys | portfolio | ✅ |
 | 9 | Living Garden | Toys | portfolio | ✅ |
 | 10 | Cave Flyer | Arcade | new | ✅ |
 | 11 | Critter Launch | Arcade | new | |
