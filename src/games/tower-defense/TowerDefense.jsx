@@ -261,6 +261,8 @@ export default function TowerDefense({ onScore }) {
   const [hud, setHud] = useState(() => snapshot(gameRef.current));
   const [best, setBest] = useState(() => load("tdl-best", 0));
   const [result, setResult] = useState(null);
+  const [shopOpen, setShopOpen] = useState(false); // the workshop, shown over the map
+  const [armoryOpen, setArmoryOpen] = useState(false); // phones fold the armory into the dock
   const pending = useRef(null); // a tile tapped once on a touch screen, waiting for a second tap
 
   view.current.kind = kind;
@@ -475,12 +477,46 @@ export default function TowerDefense({ onScore }) {
   const nextBoss = nextList.includes("boss");
   const canSend = !hud.active && !hud.over && hud.wave < WAVES;
 
+  const workshop = (
+    <section className="tdl-shop" aria-label="Workshop: permanent upgrades">
+      <h2>
+        Workshop <span>{bank.stars} ★</span>
+      </h2>
+      <p className="tdl-shop-sub">
+        A star for every wave you hold, more for saving the castle. Upgrades last for every game
+        {fresh ? " and apply right away." : ", starting with the next."}
+      </p>
+      <div className="tdl-perks">
+        {PERK_IDS.map((id) => {
+          const level = bank.perks[id] ?? 0;
+          const cost = perkCost(id, level);
+          return (
+            <button key={id} className="tdl-perk" onClick={() => doPerk(id)} disabled={cost == null || bank.stars < cost}>
+              <strong>{PERKS[id].label}</strong>
+              <em>{PERKS[id].about}</em>
+              <span>
+                {Array.from({ length: PERKS[id].max }, (_, i) => (i < level ? "●" : "○")).join("")}{" "}
+                {cost == null ? "maxed" : `${cost} ★`}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+  const showShop = shopOpen && (fresh || hud.over);
+
   return (
     <div className="tdl">
       <div className="game-row">
         <button className="btn primary" onClick={send} disabled={!canSend}>
           {hud.over ? "Game over" : hud.active ? `Wave ${hud.wave} coming…` : `Send wave ${next}`}
         </button>
+        {(fresh || hud.over) && (
+          <button className="btn small" aria-pressed={showShop} onClick={() => setShopOpen((o) => !o)}>
+            Workshop {bank.stars} ★
+          </button>
+        )}
         <button className="btn small" onClick={() => setSpeed((s) => (s === 1 ? 2 : 1))} aria-pressed={speed === 2}>
           {speed}× speed
         </button>
@@ -543,14 +579,29 @@ export default function TowerDefense({ onScore }) {
               {result.kills} enemies stopped.
             </p>
             {result.record && <p className="tdl-best">New best!</p>}
-            {result.stars > 0 && <p className="tdl-stars">+{result.stars} ★ for the workshop below</p>}
-            <button className="btn primary" onClick={restart}>
-              Play again
+            {result.stars > 0 && <p className="tdl-stars">+{result.stars} ★ earned</p>}
+            <div className="game-row">
+              <button className="btn primary" onClick={restart}>
+                Play again
+              </button>
+              <button className="btn" onClick={() => setShopOpen(true)}>
+                Workshop {bank.stars} ★
+              </button>
+            </div>
+          </div>
+        )}
+        {showShop && (
+          <div className="tdl-overlay tdl-shop-over">
+            {workshop}
+            <button className="btn primary" onClick={() => setShopOpen(false)}>
+              Done
             </button>
           </div>
         )}
       </div>
 
+      {/* On phones this dock stays pinned to the bottom of the screen, under the map */}
+      <div className="tdl-dock">
       {selTower ? (
         <div className="tdl-panel" aria-live="polite">
           <TowerIcon kind={selTower.kind} size={36} />
@@ -608,10 +659,20 @@ export default function TowerDefense({ onScore }) {
               <kbd>{i + 1}</kbd>
             </button>
           ))}
+          <button
+            className={`tdl-pick tdl-arm-toggle${armoryOpen ? " on" : ""}`}
+            aria-expanded={armoryOpen}
+            disabled={hud.over}
+            onClick={() => setArmoryOpen((o) => !o)}
+          >
+            <span>
+              <strong>Armory</strong>
+            </span>
+          </button>
         </div>
       )}
       {!hud.over && (
-        <div className="tdl-armory" role="group" aria-label="Armory: upgrade every tower of a kind">
+        <div className={`tdl-armory${armoryOpen && !selTower ? " open" : ""}`} role="group" aria-label="Armory: upgrade every tower of a kind">
           <span className="tdl-armory-title" title="Makes every tower of that kind hit harder, built or not">Armory</span>
           {TOWER_IDS.map((id) => {
             const rank = hud.armory[id];
@@ -635,39 +696,13 @@ export default function TowerDefense({ onScore }) {
           })}
         </div>
       )}
+      </div>
       <p className="tdl-help">
         {portrait || window.matchMedia?.("(hover: none)").matches
           ? "Tap grass to see a tower's range, tap again to build. Tap a tower to upgrade or sell it."
           : "Click grass to build. Click a tower to upgrade (U) or sell (S) it. Space sends the next wave."}
         {!hud.active && !hud.over && hud.wave > 0 && ` Clearing wave ${next} pays $${waveReward(next)}.`}
       </p>
-      {(fresh || hud.over) && (
-        <section className="tdl-shop" aria-label="Workshop: permanent upgrades">
-          <h2>
-            Workshop <span>{bank.stars} ★</span>
-          </h2>
-          <p className="tdl-shop-sub">
-            Earn a star for every wave you hold, and more for saving the castle. Upgrades last for every game
-            {fresh ? " and apply right away." : ", starting with the next."}
-          </p>
-          <div className="tdl-perks">
-            {PERK_IDS.map((id) => {
-              const level = bank.perks[id] ?? 0;
-              const cost = perkCost(id, level);
-              return (
-                <button key={id} className="tdl-perk" onClick={() => doPerk(id)} disabled={cost == null || bank.stars < cost}>
-                  <strong>{PERKS[id].label}</strong>
-                  <em>{PERKS[id].about}</em>
-                  <span>
-                    {Array.from({ length: PERKS[id].max }, (_, i) => (i < level ? "●" : "○")).join("")}{" "}
-                    {cost == null ? "maxed" : `${cost} ★`}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      )}
     </div>
   );
 }

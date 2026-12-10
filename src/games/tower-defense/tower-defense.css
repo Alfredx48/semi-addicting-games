@@ -78,3 +78,42 @@
 .tdl-perks { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .tdl-perk strong { font-size: 0.88rem; }
 .tdl-perk span { font-size: 0.8rem; color: var(--accent); }
+
+/* The dock: build picker or tower panel, plus the armory */
+.tdl-dock { display: grid; gap: 8px; width: 100%; max-width: 780px; }
+.tdl-arm-toggle { display: none; }
+
+/* The workshop opened over the map */
+.tdl-shop-over { place-content: safe center; overflow-y: auto; background: rgb(10 20 12 / 0.82); }
+.tdl-shop-over .tdl-shop { text-align: left; }
+
+@media (max-width: 600px) {
+  /* Pinned to the bottom of the screen, so building, upgrading and the armory
+     never need a scroll away from the map */
+  .tdl-dock {
+    position: sticky; bottom: 0; z-index: 10; gap: 6px;
+    padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+    background: var(--bg-2); box-shadow: 0 -14px 14px -12px rgb(0 0 0 / 0.35);
+  }
+  .tdl-picker { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tdl-arm-toggle { display: flex; justify-content: center; }
+  .tdl-arm-toggle strong { font-size: 0.85rem; }
+  .tdl-armory:not(.open) { display: none; }
+  .tdl-armory-title { display: none; }
+  .tdl-armory { order: -1; }
+  .tdl-panel { max-height: 48dvh; overflow-y: auto; gap: 8px; padding: 8px 10px; }
+  .tdl-panel > svg { display: none; }
+  .tdl-specs { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tdl-specs p { display: none; }
+  .tdl-info span { font-size: 0.78rem; }
+  .tdl-spec { padding: 6px 8px; }
+  .tdl-spec strong { font-size: 0.82rem; }
+  .tdl-spec em { font-size: 0.72rem; }
+  .tdl-shop-over { padding: 10px; }
+  .tdl-shop-over .tdl-perks { grid-template-columns: 1fr 1fr; }
+}
+/* A tall map no taller than the screen leaves room for the dock, so the whole
+   road and the build buttons are in view together */
+@media (max-width: 600px) {
+  .tdl-board.tall canvas { width: min(100%, calc((100dvh - 250px) * 0.625)); margin-inline: auto; }
+}

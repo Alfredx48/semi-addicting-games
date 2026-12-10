@@ -78,3 +78,19 @@
 .ns-tip { font-size: 0.75rem; line-height: 1.3; color: var(--text); margin-top: 4px; }
 .ns-tip b { display: block; color: var(--accent-2); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
 @media (max-width: 600px) { .ns-tip { grid-column: 2; } }
+
+/* The shop opened over the field, so buying never needs a scroll */
+.ns-shop-over { display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgb(8 6 24 / 0.85); }
+.ns-shop-over .ns-shop { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px; border-radius: var(--radius); background: var(--panel); color: var(--text); text-align: left; }
+.ns-shop-over > .btn { flex: none; }
+@media (max-width: 600px) {
+  .ns-shop-over { padding: 8px; }
+  .ns-shop-over .ns-shop { padding: 10px; }
+  .ns-shop-over .ns-shop h3 { font-size: 0.95rem; margin-top: 0; }
+  .ns-shop-over .ns-shop-note { display: none; }
+  .ns-shop-over .ns-shop > ul { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .ns-shop-over .ns-shop > ul > li { flex-direction: column; align-items: stretch; gap: 4px; padding: 6px 8px; }
+  .ns-shop-over .ns-shop > ul > li span { font-size: 0.74rem; }
+  .ns-shop-over .ns-shop > ul > li strong { font-size: 0.85rem; }
+  .ns-shop-over .ns-shop .btn { min-width: 0; width: 100%; padding: 4px 6px; font-size: 0.78rem; }
+}

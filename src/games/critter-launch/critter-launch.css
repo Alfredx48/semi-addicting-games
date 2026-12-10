@@ -220,3 +220,26 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* Upgrades on the result card, so buying never needs a scroll */
+.cl-result { overflow-y: auto; place-content: safe center; background: rgb(10 30 50 / 0.6); }
+.cl-quick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; width: min(100%, 640px); }
+.cl-quick p { grid-column: 1 / -1; margin: 0; color: #fff; font-size: 0.9rem; }
+.cl-quick p b { color: #7dffa8; }
+.cl-q {
+  display: grid; justify-items: center; gap: 2px; padding: 6px 4px; min-width: 0;
+  border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--text);
+  font: inherit; cursor: pointer;
+}
+.cl-q:hover:not(:disabled) { border-color: var(--accent); }
+.cl-q:disabled { opacity: 0.6; cursor: not-allowed; }
+.cl-q strong { font-size: 0.8rem; }
+.cl-q em { font-style: normal; font-size: 0.78rem; font-weight: 700; color: var(--good); }
+.cl-q .cl-pips { margin: 0; gap: 2px; }
+.cl-q .cl-pips i { width: 7px; height: 5px; }
+@media (max-width: 600px) {
+  .cl-quick { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cl-result { gap: 8px; padding: 10px; }
+  .cl-result .banner { font-size: 1.6rem; }
+  .cl-pay { padding: 6px 14px; font-size: 0.88rem; }
+}

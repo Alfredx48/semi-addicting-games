@@ -358,6 +358,15 @@ export default function CritterLaunch({ onScore }) {
     store("critter-save", next);
   };
 
+  // Buy an upgrade; the waiting run picks up the new stats right away
+  const buyUpgrade = (id) => {
+    const next = structuredClone(saveRef.current);
+    if (!buy(next, id)) return;
+    commit(next);
+    playSound("match");
+    if (runRef.current.phase === "aim") runRef.current = newRun(next);
+  };
+
   const nextLaunch = () => {
     runRef.current = newRun(saveRef.current);
     fx.current = { ...fx.current, trail: [] };
@@ -533,6 +542,28 @@ export default function CritterLaunch({ onScore }) {
                 </li>
               )}
             </ul>
+            {/* Spend the takings right here, without scrolling to the shop */}
+            <div className="cl-quick" role="group" aria-label={`Upgrades: $${save.cash.toLocaleString()} to spend`}>
+              <p>
+                <b>${save.cash.toLocaleString()}</b> to spend
+              </p>
+              {UPGRADES.map((u) => {
+                const level = levels[u.id];
+                const maxed = level >= u.max;
+                const cost = upgradeCost(u.id, level);
+                return (
+                  <button key={u.id} className="cl-q" disabled={maxed || !canBuy(save, u.id)} onClick={() => buyUpgrade(u.id)} title={u.about}>
+                    <strong>{u.label}</strong>
+                    <span className="cl-pips" aria-label={`Level ${level} of ${u.max}`}>
+                      {Array.from({ length: u.max }, (_, i) => (
+                        <i key={i} className={i < level ? "on" : ""} />
+                      ))}
+                    </span>
+                    <em>{maxed ? "Maxed" : `$${cost.toLocaleString()}`}</em>
+                  </button>
+                );
+              })}
+            </div>
             <button className="btn primary" onClick={nextLaunch}>
               Launch again
             </button>
@@ -564,14 +595,7 @@ export default function CritterLaunch({ onScore }) {
                 <button
                   className="btn small"
                   disabled={maxed || busy || !canBuy(save, u.id)}
-                  onClick={() => {
-                    const next = structuredClone(save);
-                    if (!buy(next, u.id)) return;
-                    commit(next);
-                    playSound("match");
-                    // The waiting run picks up the new stats right away
-                    if (run.phase === "aim") runRef.current = newRun(next);
-                  }}
+                  onClick={() => buyUpgrade(u.id)}
                 >
                   {maxed ? "Maxed" : `$${cost.toLocaleString()}`}
                 </button>

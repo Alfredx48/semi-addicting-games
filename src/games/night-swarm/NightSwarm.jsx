@@ -582,6 +582,7 @@ export default function NightSwarm({ onScore }) {
   const canvasRef = useRef(null);
   const boardRef = useRef(null);
   const firstCard = useRef(null);
+  const [shopOpen, setShopOpen] = useState(false); // the lamplighter's shop, over the field
   const [bank, setBank] = useState(() => ({ coins: 0, perks: {}, ...load("swarm-bank", {}) }));
   const bankRef = useRef(bank);
   bankRef.current = bank;
@@ -610,6 +611,7 @@ export default function NightSwarm({ onScore }) {
   const start = () => {
     runRef.current = newRun({ perks: bankRef.current.perks });
     keys.current.clear();
+    setShopOpen(false);
     setOffers(null);
     setHud({ time: 0, level: 1, kills: 0, coins: 0, rerolls: runRef.current.rerolls });
     setLoadout(loadoutOf(runRef.current));
@@ -876,7 +878,55 @@ export default function NightSwarm({ onScore }) {
           </div>
         )}
 
-        {phase !== "playing" && (
+        {phase !== "playing" && shopOpen && phase !== "paused" && (
+          <div className="ns-overlay ns-shop-over">
+    <section className="ns-shop" aria-label="The lamplighter's shop">
+      <h3>
+        The lamplighter's shop <span>{bank.coins} coins</span>
+      </h3>
+      <p className="ns-shop-note">
+        Upgrades here last for every run. Max a weapon and own its partner passive to evolve it in a run.
+      </p>
+      <ul>
+        {PERK_IDS.map((id) => {
+          const level = bank.perks[id] ?? 0;
+          const maxed = level >= PERKS[id].max;
+          const cost = perkCost(id, level);
+          return (
+            <li key={id}>
+              <div>
+                <strong>{PERKS[id].name}</strong>
+                <span>{PERKS[id].about}</span>
+                <span className="ns-perk-pips" aria-label={`Level ${level} of ${PERKS[id].max}`}>
+                  {Array.from({ length: PERKS[id].max }, (_, i) => (
+                    <i key={i} className={i < level ? "on" : undefined} />
+                  ))}
+                </span>
+              </div>
+              <button className="btn small" disabled={maxed || bank.coins < cost} onClick={() => buy(id)}>
+                {maxed ? "Maxed" : `${cost} coins`}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <details className="ns-evolutions">
+        <summary>Evolutions</summary>
+        <ul>
+          {Object.entries(WEAPONS).map(([id, w]) => (
+            <li key={id}>
+              <ItemIcon id={id} size={20} /> {w.name} + {PASSIVES[w.evolve.with].name} → <strong>{w.evolve.name}</strong>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </section>
+            <button className="btn" onClick={() => setShopOpen(false)}>
+              Done
+            </button>
+          </div>
+        )}
+        {phase !== "playing" && !(shopOpen && phase !== "paused") && (
           <div className="ns-overlay">
             {phase === "over" && result ? (
               <>
@@ -885,8 +935,11 @@ export default function NightSwarm({ onScore }) {
                   {result.dawn ? "You survived the whole night" : `Survived ${formatClock(result.seconds)}`} · level {result.level} · {result.kills} kills
                 </p>
                 {result.record && <p className="ns-best">New best!</p>}
-                <p className="ns-earned">+{result.coins} coins for the shop below</p>
-                <button className="btn" onClick={start}>Play again</button>
+                <p className="ns-earned">+{result.coins} coins earned</p>
+                <div className="game-row">
+                  <button className="btn" onClick={start}>Play again</button>
+                  <button className="btn" onClick={() => setShopOpen(true)}>Shop · {bank.coins} coins</button>
+                </div>
               </>
             ) : phase === "paused" ? (
               <>
@@ -901,7 +954,10 @@ export default function NightSwarm({ onScore }) {
                   Survive until dawn: {RUN_LENGTH / 60} minutes. Bosses come at{" "}
                   {BOSSES.map((b) => formatClock(b.t)).join(", ")}.
                 </p>
-                <button className="btn" onClick={start}>Start</button>
+                <div className="game-row">
+                  <button className="btn" onClick={start}>Start</button>
+                  <button className="btn" onClick={() => setShopOpen(true)}>Shop · {bank.coins} coins</button>
+                </div>
               </>
             )}
           </div>
@@ -910,49 +966,6 @@ export default function NightSwarm({ onScore }) {
 
       <Loadout loadout={loadout} />
 
-      {(phase === "ready" || phase === "over") && (
-        <section className="ns-shop" aria-label="The lamplighter's shop">
-          <h3>
-            The lamplighter's shop <span>{bank.coins} coins</span>
-          </h3>
-          <p className="ns-shop-note">
-            Upgrades here last for every run. Max a weapon and own its partner passive to evolve it in a run.
-          </p>
-          <ul>
-            {PERK_IDS.map((id) => {
-              const level = bank.perks[id] ?? 0;
-              const maxed = level >= PERKS[id].max;
-              const cost = perkCost(id, level);
-              return (
-                <li key={id}>
-                  <div>
-                    <strong>{PERKS[id].name}</strong>
-                    <span>{PERKS[id].about}</span>
-                    <span className="ns-perk-pips" aria-label={`Level ${level} of ${PERKS[id].max}`}>
-                      {Array.from({ length: PERKS[id].max }, (_, i) => (
-                        <i key={i} className={i < level ? "on" : undefined} />
-                      ))}
-                    </span>
-                  </div>
-                  <button className="btn small" disabled={maxed || bank.coins < cost} onClick={() => buy(id)}>
-                    {maxed ? "Maxed" : `${cost} coins`}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          <details className="ns-evolutions">
-            <summary>Evolutions</summary>
-            <ul>
-              {Object.entries(WEAPONS).map(([id, w]) => (
-                <li key={id}>
-                  <ItemIcon id={id} size={20} /> {w.name} + {PASSIVES[w.evolve.with].name} → <strong>{w.evolve.name}</strong>
-                </li>
-              ))}
-            </ul>
-          </details>
-        </section>
-      )}
     </div>
   );
 }
