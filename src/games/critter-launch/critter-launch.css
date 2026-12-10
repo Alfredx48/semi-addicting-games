@@ -1,0 +1,222 @@
+.cl {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  width: 100%;
+  min-width: 0;
+}
+.cl-hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+.cl-hud span {
+  color: var(--muted);
+  font-weight: 400;
+  margin-right: 6px;
+  font-size: 0.95rem;
+}
+.cl-cash {
+  color: var(--good);
+}
+.cl-goal {
+  position: relative;
+  width: 100%;
+  max-width: 860px;
+  height: 14px;
+  border-radius: 99px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.cl-goal div {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #ff8a1f;
+  border-radius: 99px;
+}
+.cl-goal div.best {
+  background: color-mix(in srgb, #ff8a1f 30%, transparent);
+}
+.cl-goal span {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.cl-board {
+  position: relative;
+  width: 100%;
+  max-width: 860px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: pointer;
+}
+.cl-board canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: #8fd0ff;
+}
+@media (max-width: 600px) {
+  .cl-board canvas {
+    aspect-ratio: 4 / 5;
+  }
+}
+.cl-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 18%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 99px;
+  background: rgb(0 0 0 / 0.5);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.95rem;
+  text-align: center;
+  width: max-content;
+  max-width: 92%;
+  pointer-events: none;
+}
+.cl-fuel {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  width: 120px;
+  height: 10px;
+  border-radius: 99px;
+  background: rgb(0 0 0 / 0.35);
+  overflow: hidden;
+}
+.cl-fuel div {
+  height: 100%;
+  background: linear-gradient(90deg, #ff5a1f, #ffd23f);
+}
+.cl-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 16px;
+  text-align: center;
+  border-radius: 12px;
+  background: rgb(10 30 50 / 0.45);
+}
+.cl-overlay .banner {
+  color: #fff;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.3);
+}
+.cl-sub {
+  margin: 0;
+  color: #fff;
+  max-width: 36ch;
+}
+.cl-pay {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 10px 18px;
+  list-style: none;
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.4);
+  color: #fff;
+  min-width: 180px;
+}
+.cl-pay li {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+}
+.cl-pay b {
+  color: #7dffa8;
+}
+.cl-shop {
+  width: 100%;
+  max-width: 860px;
+}
+.cl-shop h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 6px 0 8px;
+  font-size: 1.1rem;
+}
+.cl-shop h3 span {
+  font-size: 0.9rem;
+  color: var(--good);
+}
+.cl-shop ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cl-shop li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.cl-shop li > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.cl-shop li span {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.cl-shop li .btn {
+  flex: none;
+  min-width: 78px;
+}
+.cl-pips {
+  display: flex;
+  gap: 3px;
+  margin-top: 3px;
+}
+.cl-pips i {
+  width: 12px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+.cl-pips i.on {
+  background: var(--accent);
+}
+.cl-foot {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+  text-align: center;
+}
+.cl-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
