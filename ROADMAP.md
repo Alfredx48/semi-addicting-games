@@ -30,7 +30,7 @@ replaces `main`, which is what Netlify deploys.
 | 6 | Neon Ricochet | Action | portfolio | |
 | 7 | Memory Match | Puzzle | portfolio | |
 | 8 | Rock Paper Scissors Sim | Toys | portfolio | |
-| 9 | Living Garden | Toys | portfolio | |
+| 9 | Living Garden | Toys | portfolio | ✅ |
 | 10 | Cave Flyer | Arcade | new | ✅ |
 | 11 | Critter Launch | Arcade | new | |
 | 12 | Stack Tower | Arcade | new | ✅ |

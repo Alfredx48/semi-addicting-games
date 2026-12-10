@@ -1,0 +1,17 @@
+.lg { display: grid; gap: 10px; justify-items: center; width: 100%; min-width: 0; }
+.lg-board { width: 100%; max-width: 900px; }
+.lg-board canvas {
+  display: block; width: 100%; border-radius: 12px; border: 2px solid var(--line); background: #16241c;
+  touch-action: none; cursor: crosshair;
+}
+.lg-select { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+.lg-select span { color: var(--muted); font-weight: 400; }
+.lg-select select {
+  min-height: 34px; padding: 0 10px; border-radius: 999px; border: 2px solid var(--line);
+  background: var(--panel-2); color: var(--text); font: inherit; font-weight: 700;
+}
+.lg-check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.lg-check input { width: 18px; height: 18px; accent-color: var(--accent); }
+.lg-readout { display: flex; flex-wrap: wrap; gap: 6px 22px; justify-content: center; font-weight: 700; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.lg-readout span { color: var(--muted); font-weight: 400; margin-right: 6px; font-size: 0.95rem; }
+.lg-note { margin: 0; color: var(--muted); text-align: center; min-height: 1.4em; }

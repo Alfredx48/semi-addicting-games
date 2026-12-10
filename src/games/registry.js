@@ -249,12 +249,21 @@ export const GAMES = [
     title: "Living Garden",
     category: "Toys",
     origin: "portfolio",
-    status: "soon",
+    status: "play",
+    badge: "new",
     glyph: "🌱",
     colors: ["#134e5e", "#71b280"],
     blurb: "Plant cells, press play and watch Conway's Game of Life grow.",
-    howTo: [],
+    howTo: [
+      "Click or drag on the garden to plant cells. Start a drag on a plant to pull plants up instead.",
+      "Press Grow (or P). A cell is born with exactly three neighbours and survives with two or three; everything else dies.",
+      "Cells that live a while flower. Step (or S) moves one generation; Undo goes back.",
+      "Pick a seed to start from, like the glider gun, which never stops growing.",
+      "The Glider tool drops a little traveller wherever you click.",
+      "Keyboard: focus the garden, move with the arrows, press Space to plant or clear.",
+    ],
     score: null,
+    component: lazy(() => import("./living-garden/LivingGarden.jsx")),
   },
 ];
 
