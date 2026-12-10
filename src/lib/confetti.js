@@ -43,9 +43,11 @@ export function confetti({ x = window.innerWidth / 2, y = window.innerHeight / 3
 
 		ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
 		ctx.globalAlpha = fade;
+		// Air drag of 1% per 60th of a second, so it looks the same at 60 or 120 fps
+		const drag = Math.pow(0.99, dt * 60);
 		for (const p of particles) {
-			p.vx *= 0.99;
-			p.vy = p.vy * 0.99 + GRAVITY * dt;
+			p.vx *= drag;
+			p.vy = p.vy * drag + GRAVITY * dt;
 			p.x += p.vx * dt;
 			p.y += p.vy * dt;
 			p.angle += p.spin * dt;
