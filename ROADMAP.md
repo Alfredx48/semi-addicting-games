@@ -27,7 +27,7 @@ replaces `main`, which is what Netlify deploys.
 | 3 | Neon Snake | Arcade | new | ✅ |
 | 4 | Brick Drop (falling blocks) | Puzzle | new | |
 | 5 | Night Swarm (bullet heaven roguelite) | Action | new | ✅ core run (pass 1 of 2) |
-| 6 | Neon Ricochet | Action | portfolio | |
+| 6 | Neon Ricochet | Action | portfolio | ✅ |
 | 7 | Memory Match | Puzzle | portfolio | |
 | 8 | Rock Paper Scissors Sim | Toys | portfolio | ✅ |
 | 9 | Living Garden | Toys | portfolio | ✅ |
