@@ -36,7 +36,7 @@ replaces `main`, which is what Netlify deploys.
 | 12 | Stack Tower | Arcade | new | ✅ |
 | 13 | Minefield | Puzzle | new | ✅ |
 | 14 | Type Defense | Action | new | ✅ |
-| 15 | Tower Defense Lite | Strategy | new | |
+| 15 | Tower Defense Lite | Strategy | new | ✅ |
 
 ## Build order
 The plan as agreed in chat; ✅ marks what's built on the `v2` branch.

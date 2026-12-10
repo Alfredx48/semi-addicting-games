@@ -1,0 +1,42 @@
+.tdl { display: grid; gap: 10px; justify-items: center; width: 100%; min-width: 0; }
+.tdl-hud { display: flex; flex-wrap: wrap; gap: 6px 22px; justify-content: center; font-weight: 700; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.tdl-hud span { color: var(--muted); font-weight: 400; margin-right: 6px; font-size: 0.95rem; }
+.tdl-lives { color: var(--hot); }
+.tdl-gold { color: #d99a00; }
+.tdl-warn { margin: 0; padding: 4px 12px; border-radius: 99px; background: color-mix(in srgb, var(--hot) 16%, transparent); color: var(--hot); font-weight: 700; font-size: 0.9rem; text-align: center; }
+.tdl-board { position: relative; width: 100%; max-width: 780px; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.tdl-board canvas { display: block; width: 100%; border-radius: 12px; border: 2px solid var(--line); background: #1f3a24; cursor: pointer; }
+.tdl-board.tall { max-width: 460px; }
+.tdl-overlay {
+  position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px;
+  padding: 16px; text-align: center; border-radius: 12px; background: rgb(10 20 12 / 0.6);
+}
+.tdl-overlay .banner:not(.lose) { color: #fff; }
+.tdl-sub { margin: 0; color: #eee; max-width: 36ch; }
+.tdl-best { margin: 0; color: #ffd23f; font-weight: 700; }
+.tdl-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 780px; }
+.tdl-pick {
+  position: relative; display: flex; align-items: center; gap: 10px; padding: 10px 12px; min-width: 0;
+  border-radius: var(--radius); border: 2px solid var(--line); background: var(--panel); color: var(--text);
+  font: inherit; text-align: left; cursor: pointer;
+}
+.tdl-pick.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+.tdl-pick:disabled { opacity: 0.5; cursor: not-allowed; }
+.tdl-pick svg { flex: none; }
+.tdl-pick span { display: grid; gap: 2px; min-width: 0; }
+.tdl-pick strong { font-size: 0.95rem; }
+.tdl-pick em { font-style: normal; font-size: 0.8rem; color: var(--muted); }
+.tdl-pick kbd { position: absolute; top: 4px; right: 8px; font: 700 0.72rem var(--font); color: var(--muted); }
+@media (max-width: 600px) {
+  .tdl-picker { gap: 6px; }
+  .tdl-pick { flex-direction: column; text-align: center; gap: 4px; padding: 8px 4px; }
+  .tdl-pick em, .tdl-pick kbd { display: none; }
+  .tdl-pick strong { font-size: 0.85rem; }
+}
+.tdl-panel {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px; width: 100%; max-width: 780px; padding: 10px 12px;
+  border-radius: var(--radius); border: 2px solid var(--accent); background: var(--panel);
+}
+.tdl-info { display: grid; gap: 2px; flex: 1 1 200px; min-width: 0; }
+.tdl-info span { font-size: 0.85rem; color: var(--muted); }
+.tdl-help { margin: 0; color: var(--muted); font-size: 0.88rem; text-align: center; max-width: 60ch; }
