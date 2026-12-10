@@ -78,7 +78,7 @@ export const GAMES = [
     blurb: "Stack falling bricks, clear lines, and survive Panic mode's rising junk.",
     howTo: [
       "← → move, ↑ or X rotates, Z rotates back, ↓ soft drops, Space hard drops, C holds a piece for later. P pauses.",
-      "On a phone: tap the board to rotate, drag to move, flick down to drop, or use the buttons.",
+      "On a phone: tap the board to rotate, drag sideways to move, drag down to pull the piece down at your own speed, flick down to drop it all the way, or use the buttons.",
       "Clear 4 lines at once for a Quad. Quads in a row and back-to-back clears pay extra. Every 10 lines is a level.",
       "Panic mode: junk rows push up from the bottom, faster every level.",
     ],

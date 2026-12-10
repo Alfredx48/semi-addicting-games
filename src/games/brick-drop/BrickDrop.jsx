@@ -281,21 +281,30 @@ export default function BrickDrop({ onScore }) {
     return () => document.removeEventListener("visibilitychange", onHide);
   }, []);
 
-  // Touch on the board: tap rotates, drag sideways moves, flick down drops
+  // Touch on the board: tap rotates, drag sideways moves, drag down pulls the
+  // piece down with your finger (a soft drop as fast as you like), flick down drops
   const touch = useRef(null);
   const onPointerDown = (e) => {
     if (e.pointerType === "mouse") return;
-    touch.current = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0 };
+    touch.current = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, pulled: 0, piece: stateRef.current.pieces };
   };
   const onPointerMove = (e) => {
     const t = touch.current;
     if (!t || phase !== "running") return;
+    // The piece landed under the finger: leave the next one alone until it lifts
+    if (stateRef.current.pieces !== t.piece) return;
     const cell = canvasRef.current.clientWidth / COLS;
     const steps = Math.trunc((e.clientX - t.x) / cell);
     if (steps !== t.moved) {
       const dir = steps > t.moved ? 1 : -1;
       for (let i = t.moved; i !== steps; i += dir) apply((s) => move(s, dir));
       t.moved = steps;
+    }
+    // Rows pulled so far; a slightly shorter step than a cell so it keeps up with the finger
+    const rows = Math.max(0, Math.trunc((e.clientY - t.y) / (cell * 0.8)));
+    while (t.pulled < rows && stateRef.current.pieces === t.piece) {
+      apply(softDrop);
+      t.pulled++;
     }
   };
   const onPointerUp = (e) => {
@@ -305,7 +314,8 @@ export default function BrickDrop({ onScore }) {
     if (phase !== "running") return;
     const dy = e.clientY - t.y;
     const dt = performance.now() - t.t;
-    if (dy > 60 && dy / dt > 0.5) apply(hardDrop);
+    if (stateRef.current.pieces !== t.piece) return;
+    if (dy > 60 && dy / dt > 0.9) apply(hardDrop);
     else if (Math.abs(e.clientX - t.x) < 10 && Math.abs(dy) < 10) press("cw");
   };
 
