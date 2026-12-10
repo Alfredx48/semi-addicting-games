@@ -93,14 +93,28 @@ const art = {
   ),
   "cave-flyer": (
     <>
-      <path d="M0 0h160v26l-14 10-16-6-18 12-20-8-18 14-20-6-20 10-20-6-14 6z" fill={INK} opacity="0.6" />
-      <path d="M0 120h160V92l-16 4-18-10-18 12-20-6-16 8-20-10-18 8-18-6-16 6z" fill={INK} opacity="0.6" />
-      <path d="M22 70q14-6 26 0t26 0" stroke={W} strokeWidth="2" strokeDasharray="2 5" fill="none" opacity="0.7" />
-      <g transform="translate(96 62) rotate(-8)">
-        <rect x="-14" y="-7" width="28" height="14" rx="7" fill={W} />
-        <rect x="-20" y="-2" width="10" height="4" rx="2" fill={W} />
-        <path d="M-12 -12h24" stroke={W} strokeWidth="3" strokeLinecap="round" />
-        <rect x="4" y="-4" width="7" height="6" rx="2" fill="#3df2ff" />
+      <g fill="#8cc8ff" opacity="0.5">
+        <circle cx="30" cy="48" r="1" /><circle cx="64" cy="40" r="1.3" /><circle cx="132" cy="54" r="1" /><circle cx="48" cy="78" r="1" /><circle cx="140" cy="76" r="1.3" />
+      </g>
+      <path d="M0 0h160v22l-14 10-16-6-18 12-20-8-18 14-20-6-20 10-20-6-14 6z" fill="#3a1f6e" />
+      <path d="M0 120h160V92l-16 4-18-10-18 12-20-6-16 8-20-10-18 8-18-6-16 6z" fill="#3a1f6e" />
+      <g stroke="#5ef0ff" strokeWidth="2.5" fill="none" strokeLinejoin="round">
+        <path d="M0 28l14-6 20 6 20-10 20 6 18-14 20 8 18-12 16 6 14-10" />
+        <path d="M0 100l16-6 18 6 18-8 20 10 16-8 20 6 18-12 18 10 16-4" />
+      </g>
+      <path d="M118 96l7-24 7 22z" fill="#ff5fa8" />
+      <path d="M136 52l5 6-5 6-5-6z" fill="#ffe066" />
+      <g fill="#ffd23f">
+        <circle cx="26" cy="74" r="1.6" opacity="0.25" />
+        <circle cx="36" cy="72" r="2.2" opacity="0.35" />
+        <circle cx="46" cy="69" r="2.8" opacity="0.5" />
+        <circle cx="56" cy="66" r="3.4" opacity="0.65" />
+      </g>
+      <g transform="translate(76 60) rotate(-14)">
+        <ellipse cx="-2" cy="-9" rx="9" ry="4.5" fill="#c8f0ff" opacity="0.8" transform="rotate(-22)" />
+        <circle r="17" fill="#ffd23f" opacity="0.18" />
+        <ellipse rx="12" ry="8" fill="#ffd23f" />
+        <circle cx="5" cy="-1.5" r="2.2" fill="#1b0d33" />
       </g>
     </>
   ),

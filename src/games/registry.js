@@ -125,8 +125,8 @@ export const GAMES = [
     origin: "new",
     status: "play",
     badge: "new",
-    glyph: "🚁",
-    colors: ["#373b44", "#4286f4"],
+    glyph: "✨",
+    colors: ["#0d1330", "#1b0d33"],
     blurb: "One button. Hold to climb, let go to fall. The cave keeps getting tighter.",
     howTo: [
       "Hold Space, the mouse button or your finger to climb. Let go to fall.",
