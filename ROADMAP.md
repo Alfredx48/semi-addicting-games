@@ -35,7 +35,7 @@ replaces `main`, which is what Netlify deploys.
 | 11 | Critter Launch | Arcade | new | |
 | 12 | Stack Tower | Arcade | new | ✅ |
 | 13 | Minefield | Puzzle | new | ✅ |
-| 14 | Type Defense | Action | new | |
+| 14 | Type Defense | Action | new | ✅ |
 | 15 | Tower Defense Lite | Strategy | new | |
 
 ## Build order

@@ -1,0 +1,38 @@
+.td { display: grid; gap: 10px; justify-items: center; width: 100%; min-width: 0; }
+.td-hud { display: flex; flex-wrap: wrap; gap: 6px 20px; justify-content: center; font-weight: 700; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.td-hud span { color: var(--muted); font-weight: 400; margin-right: 6px; font-size: 0.95rem; }
+.td-city { display: flex; align-items: center; gap: 3px; }
+.td-city i { width: 8px; height: 16px; border-radius: 2px; border: 1.5px solid #ffb347; }
+.td-city i.up { background: #ffb347; }
+.td-hud { scroll-margin-top: 76px; } /* clears the sticky header */
+.td-board { position: relative; width: 100%; max-width: 460px; user-select: none; -webkit-user-select: none; }
+.td-board canvas {
+  display: block; width: min(100%, 52.8vh); aspect-ratio: 100 / 140; margin: 0 auto;
+  border-radius: 12px; border: 2px solid var(--line); background: #0b0f2a; cursor: text;
+}
+/* Takes the letters, and brings up the keyboard on phones, without being seen */
+.td-input {
+  position: absolute; left: 50%; bottom: 8px; width: 1px; height: 1px; opacity: 0;
+  border: 0; padding: 0; font-size: 16px; /* 16px stops iOS from zooming in */
+}
+.td-banner {
+  position: absolute; top: 34%; left: 0; right: 0; margin: 0; text-align: center; pointer-events: none;
+  font: 800 1.6rem var(--display); color: #fff; text-shadow: 0 0 14px #ff4f6d;
+  animation: td-banner 1.6s ease-out forwards;
+}
+@keyframes td-banner { 0% { opacity: 0; transform: scale(0.8); } 15% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; } }
+.td-overlay {
+  position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px;
+  padding: 16px; text-align: center; border-radius: 12px; background: rgb(8 6 24 / 0.7);
+}
+.td-overlay .banner:not(.lose) { color: #fff; }
+.td-sub { margin: 0; color: #ddd; max-width: 32ch; }
+.td-best { margin: 0; color: #3df2ff; font-weight: 700; }
+.td-legend { display: grid; gap: 4px; margin: 0; color: #ccc; font-size: 0.88rem; text-align: left; }
+.td-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; }
+.td-stats { display: grid; grid-template-columns: repeat(2, auto); gap: 6px 22px; margin: 4px 0; color: #fff; }
+.td-stats div { display: grid; }
+.td-stats dt { color: #aaa; font-size: 0.8rem; }
+.td-stats dd { margin: 0; font-weight: 700; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.td-help { margin: 0; color: var(--muted); font-size: 0.88rem; text-align: center; }
+@media (hover: none) { .td-help { display: none; } }
