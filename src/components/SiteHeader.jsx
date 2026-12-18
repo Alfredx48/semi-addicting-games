@@ -10,7 +10,6 @@ export default function SiteHeader() {
         </Link>
         <nav className="site-nav" aria-label="Main">
           <NavLink to="/" end>Games</NavLink>
-          <NavLink to="/reviews">Reviews</NavLink>
           <NavLink to="/workinprogress"><span className="long">Construction Zone</span><span className="short">Coming soon</span></NavLink>
         </nav>
       </div>

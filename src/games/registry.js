@@ -1,5 +1,5 @@
-// Every cabinet in the arcade. The homepage, the reviews form and the game
-// routes are all built from this list, so adding a game starts here.
+// Every cabinet in the arcade. The homepage and the game routes are all
+// built from this list, so adding a game starts here.
 //
 // status: "play" = playable now, "soon" = shows the Construction Zone.
 // origin: "classic" = from the 2022 original, "portfolio" = ported from the
@@ -317,13 +317,6 @@ export const GAMES = [
 ];
 
 export const gameById = (id) => GAMES.find((g) => g.id === id);
-
-// Names the 2022 reviews backend used, mapped to today's ids.
-const LEGACY_IDS = { TicTacToe: "tictactoe", HangMan: "hangman", ConstructionZone: "construction-zone" };
-export const normalizeGameId = (raw) => LEGACY_IDS[raw] ?? raw;
-
-export const gameTitle = (id) =>
-  id === "construction-zone" ? "Construction Zone" : gameById(id)?.title ?? id;
 
 // Same pick for everyone on a given day.
 export function gameOfTheDay(date = new Date()) {

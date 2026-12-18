@@ -92,7 +92,6 @@ export default function GameFrame({ game }) {
           <button className="btn small" aria-pressed={showFps} title="Show frames per second" onClick={toggleFps}>
             FPS
           </button>
-          <Link className="btn small frame-rate" to={`/reviews?game=${game.id}`}>Rate it</Link>
         </div>
       </div>
       {showHelp && (

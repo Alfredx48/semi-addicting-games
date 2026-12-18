@@ -183,7 +183,6 @@ button { font: inherit; color: inherit; }
 .tile-body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
 .tile-title { font-weight: 700; font-size: 1.05rem; line-height: 1.2; }
 .tile-meta { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 0.82rem; margin-top: auto; }
-.stars { color: var(--accent); letter-spacing: 1px; white-space: nowrap; }
 
 .most-played { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; counter-reset: rank; }
 .most-played li a {
@@ -234,7 +233,7 @@ button { font: inherit; color: inherit; }
 }
 .frame.is-full .frame-bar { padding: 8px 12px; gap: 6px 10px; flex-wrap: nowrap; }
 .frame.is-full .frame-bar h1 { font-size: 1.05rem; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.frame.is-full .frame-best, .frame.is-full .frame-rate { display: none; }
+.frame.is-full .frame-best { display: none; }
 .frame.is-full .frame-actions { flex-wrap: nowrap; flex: none; }
 .frame.is-full .frame-actions .btn { white-space: nowrap; }
 .frame.is-full .frame-stage { flex: 1; display: grid; align-content: center; padding: 8px; }
@@ -249,30 +248,6 @@ button { font: inherit; color: inherit; }
 }
 .banner.win { color: var(--good); }
 .banner.lose { color: var(--hot); }
-
-/* ---------- forms & reviews ---------- */
-.card { background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius-lg); padding: 20px; box-shadow: var(--shadow); }
-.field { display: grid; gap: 6px; margin-bottom: 14px; }
-.field label, .field legend { font-weight: 700; }
-.field input, .field select, .field textarea {
-  width: 100%; padding: 10px 12px; border-radius: 10px; border: 2px solid var(--line);
-  background: var(--bg-2); color: var(--text); font: inherit;
-}
-.field textarea { min-height: 110px; resize: vertical; }
-.field .hint { color: var(--muted); font-size: 0.85rem; }
-.star-input { display: flex; gap: 2px; border: 0; padding: 0; margin: 0 0 14px; }
-.star-input button { background: none; border: 0; font-size: 2rem; line-height: 1; cursor: pointer; color: var(--line); padding: 2px; }
-.star-input button.on { color: var(--accent); }
-.reviews-layout { display: grid; grid-template-columns: 360px 1fr; gap: 24px; align-items: start; margin-top: 24px; }
-@media (max-width: 860px) { .reviews-layout { grid-template-columns: minmax(0, 1fr); } }
-.reviews-layout > * { min-width: 0; }
-.review-list { display: grid; gap: 12px; }
-.review { animation: drop-in 0.4s both; }
-.review header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 6px; }
-.review .who { font-weight: 700; }
-.review p { margin: 0; overflow-wrap: anywhere; }
-.notice { padding: 12px 16px; border-radius: var(--radius); background: var(--panel-2); border: 1px dashed var(--line); color: var(--muted); }
-.notice.error { border-color: var(--hot); color: var(--text); }
 
 /* ---------- construction zone ---------- */
 .cz { text-align: center; padding: 20px 0; }

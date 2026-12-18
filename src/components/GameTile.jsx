@@ -1,8 +1,7 @@
 import { Link } from "react-router-dom";
 import GameArt from "./GameArt.jsx";
-import Stars from "./Stars.jsx";
 
-export default function GameTile({ game, rating, index = 0 }) {
+export default function GameTile({ game, index = 0 }) {
   const soon = game.status === "soon";
   const badge = soon ? "soon" : game.badge;
   return (
@@ -19,7 +18,6 @@ export default function GameTile({ game, rating, index = 0 }) {
         <span className="tile-title">{game.title}</span>
         <span className="tile-meta">
           <span>{game.category}</span>
-          {rating ? <Stars value={rating.avg} count={rating.count} /> : null}
         </span>
       </div>
     </Link>

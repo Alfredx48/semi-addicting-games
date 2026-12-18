@@ -1,16 +1,12 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import GameArt, { GameIcon } from "../components/GameArt.jsx";
 import GameTile from "../components/GameTile.jsx";
 import { CATEGORIES, GAMES, gameById, gameOfTheDay } from "../games/registry";
 import { getPlays } from "../lib/progress";
-import { averageRatings } from "../lib/reviews";
-import { useReviews } from "../lib/useReviews";
 
 export default function Home() {
   const [category, setCategory] = useState("All");
-  const { reviews } = useReviews();
-  const ratings = useMemo(() => averageRatings(reviews), [reviews]);
   const gotd = gameOfTheDay();
   const playable = GAMES.filter((g) => g.status === "play").length;
 
@@ -35,7 +31,6 @@ export default function Home() {
           <div className="hero-stats">
             <span className="chip">🕹️ {playable} playable</span>
             <span className="chip">🚧 {GAMES.length - playable} under construction</span>
-            <span className="chip">⭐ {reviews.length} reviews</span>
           </div>
         </div>
         <Link
@@ -67,7 +62,7 @@ export default function Home() {
       </div>
       <div className="grid" style={{ marginTop: 16 }}>
         {sorted.map((g, i) => (
-          <GameTile key={g.id} game={g} rating={ratings[g.id]} index={i} />
+          <GameTile key={g.id} game={g} index={i} />
         ))}
       </div>
 
