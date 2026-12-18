@@ -237,6 +237,8 @@ button { font: inherit; color: inherit; }
 .frame.is-full .frame-actions { flex-wrap: nowrap; flex: none; }
 .frame.is-full .frame-actions .btn { white-space: nowrap; }
 .frame.is-full .frame-stage { flex: 1; display: grid; align-content: center; padding: 8px; }
+/* Keyboard up: keep the game at the top, in the part of the screen still showing */
+.frame.kb-open .frame-stage { align-content: start; min-height: 0; }
 
 /* shared in-game bits */
 .game-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }

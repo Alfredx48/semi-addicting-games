@@ -10,9 +10,10 @@
   display: block; width: min(100%, 52.8vh); aspect-ratio: 100 / 140; margin: 0 auto;
   border-radius: 12px; border: 2px solid var(--line); background: #0b0f2a; cursor: text;
 }
-/* Takes the letters, and brings up the keyboard on phones, without being seen */
+/* Takes the letters, and brings up the keyboard on phones, without being seen.
+   At the top of the board, which stays above the keyboard, so iOS never pans to it. */
 .td-input {
-  position: absolute; left: 50%; bottom: 8px; width: 1px; height: 1px; opacity: 0;
+  position: absolute; left: 50%; top: 8px; width: 1px; height: 1px; opacity: 0;
   border: 0; padding: 0; font-size: 16px; /* 16px stops iOS from zooming in */
 }
 .td-banner {
@@ -36,3 +37,6 @@
 .td-stats dd { margin: 0; font-weight: 700; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
 .td-help { margin: 0; color: var(--muted); font-size: 0.88rem; text-align: center; }
 @media (hover: none) { .td-help { display: none; } }
+/* Keyboard up: the keyboard's own Done pauses (and Resume brings it back), so
+   the Pause and sound buttons give their row to the board */
+.kb-open .td > .game-row { display: none; }

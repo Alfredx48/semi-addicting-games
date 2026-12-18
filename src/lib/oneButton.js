@@ -2,6 +2,8 @@
 // on the keyboard, or holding the mouse or a finger on the play area.
 // onDown fires when the first input goes down and onUp when the last one comes up,
 // so holding Space and touching the screen together still counts as one press.
+// With `wholeStage`, a press anywhere in the game's stage counts (the empty space
+// around the board in fullscreen, say), except on its buttons and other controls.
 import { useEffect, useLayoutEffect, useRef } from "react";
 
 export const ONE_BUTTON_KEYS = new Set([" ", "Spacebar", "ArrowUp", "w", "W", "Enter"]);
@@ -9,7 +11,7 @@ export const ONE_BUTTON_KEYS = new Set([" ", "Spacebar", "ArrowUp", "w", "W", "E
 // Keys pressed on these belong to them (a focused button's Space clicks it)
 const OWNS_KEYS = "button, input, select, textarea, a, [role=radio], [contenteditable]";
 
-export function useOneButton(targetRef, { onDown, onUp, enabled = true }) {
+export function useOneButton(targetRef, { onDown, onUp, enabled = true, wholeStage = false }) {
   const handlers = useRef({ onDown, onUp, enabled });
   useLayoutEffect(() => {
     handlers.current = { onDown, onUp, enabled };
@@ -42,13 +44,15 @@ export function useOneButton(targetRef, { onDown, onUp, enabled = true }) {
     };
     const pointerDown = (e) => {
       if (e.button > 0) return; // left button, touch or pen only
+      if (e.target.closest?.(OWNS_KEYS)) return; // a tap on a button belongs to the button
       e.preventDefault(); // stops text selection and the delayed mouse events after a touch
       press(`pointer:${e.pointerId}`);
     };
     const pointerUp = (e) => release(`pointer:${e.pointerId}`);
     const hidden = () => document.hidden && releaseAll();
 
-    const target = targetRef.current;
+    const board = targetRef.current;
+    const target = (wholeStage && board?.closest(".frame-stage")) || board;
     target?.addEventListener("pointerdown", pointerDown);
     window.addEventListener("pointerup", pointerUp);
     window.addEventListener("pointercancel", pointerUp);
@@ -65,5 +69,5 @@ export function useOneButton(targetRef, { onDown, onUp, enabled = true }) {
       window.removeEventListener("blur", releaseAll);
       document.removeEventListener("visibilitychange", hidden);
     };
-  }, [targetRef]);
+  }, [targetRef, wholeStage]);
 }

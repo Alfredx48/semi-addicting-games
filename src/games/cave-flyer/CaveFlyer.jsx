@@ -211,6 +211,7 @@ export default function CaveFlyer({ onScore }) {
   };
 
   useOneButton(boardRef, {
+    wholeStage: true,
     onDown: () => {
       holding.current = true;
       const p = phaseRef.current;

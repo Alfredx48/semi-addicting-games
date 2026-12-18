@@ -5,8 +5,8 @@ import { load, save } from "../lib/storage";
 import FpsMeter from "./FpsMeter.jsx";
 import { GameIcon } from "./GameArt.jsx";
 
-// Shared chrome for every game: title, best score, how-to, fullscreen and a
-// link to rate it. Games receive `onScore(score)` and report each finished round.
+// Shared chrome for every game: title, best score, how-to and fullscreen.
+// Games receive `onScore(score)` and report each finished round.
 export default function GameFrame({ game }) {
   const frameRef = useRef(null);
   const [showHelp, setShowHelp] = useState(false);
@@ -64,6 +64,32 @@ export default function GameFrame({ game }) {
     };
   }, [full, nativeFull]);
 
+  // A phone's on-screen keyboard covers the bottom of the screen without
+  // shrinking the page. While it is up the frame gets "kb-open", and in CSS
+  // fullscreen the frame follows the part of the screen left above it, so iOS
+  // has no reason to pan the page around to show the focused text box.
+  const [keyboard, setKeyboard] = useState(false);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv || !matchMedia("(hover: none)").matches) return;
+    const frame = frameRef.current;
+    const cssFull = full && !nativeFull;
+    const sync = () => {
+      setKeyboard(vv.height < window.innerHeight * 0.8);
+      if (!cssFull || !frame) return;
+      frame.style.top = `${vv.offsetTop}px`;
+      frame.style.height = `${vv.height}px`;
+    };
+    sync();
+    vv.addEventListener("resize", sync);
+    vv.addEventListener("scroll", sync);
+    return () => {
+      vv.removeEventListener("resize", sync);
+      vv.removeEventListener("scroll", sync);
+      if (frame) frame.style.top = frame.style.height = "";
+    };
+  }, [full, nativeFull]);
+
   const toggleFullscreen = () => {
     if (!nativeFull) return setFull((f) => !f);
     if (document.fullscreenElement) document.exitFullscreen();
@@ -71,7 +97,7 @@ export default function GameFrame({ game }) {
   };
 
   return (
-    <section className={`frame${full && !document.fullscreenElement ? " is-full" : ""}`} ref={frameRef} aria-label={game.title}>
+    <section className={`frame${full && !document.fullscreenElement ? " is-full" : ""}${keyboard ? " kb-open" : ""}`} ref={frameRef} aria-label={game.title}>
       <div className="frame-bar">
         <h1>
           <GameIcon game={game} size={full ? 26 : 36} /> {game.title}

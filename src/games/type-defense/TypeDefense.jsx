@@ -147,6 +147,10 @@ export default function TypeDefense({ onScore }) {
   phaseRef.current = phase;
 
   const focusInput = () => inputRef.current?.focus({ preventScroll: true });
+  const touch = () => matchMedia("(hover: none)").matches;
+  // In fullscreen the frame already fills the screen: scrolling inside it would
+  // only push the title bar (and its Exit button) out of sight.
+  const inFullscreen = () => !!canvasRef.current?.closest(".frame.is-full, .frame:fullscreen");
 
   const start = () => {
     gameRef.current = newGame();
@@ -155,7 +159,7 @@ export default function TypeDefense({ onScore }) {
     setResult(null);
     setPhase("playing");
     focusInput();
-    if (matchMedia("(hover: none)").matches) hudRef.current?.scrollIntoView({ block: "start" });
+    if (touch() && !inFullscreen()) hudRef.current?.scrollIntoView({ block: "start" });
   };
 
   const burst = (x, y, n, hue) => {
@@ -227,10 +231,30 @@ export default function TypeDefense({ onScore }) {
   };
 
   // Letters come in through the hidden text box (it brings up a phone's keyboard),
-  // or from anywhere on the page when that box isn't focused
+  // or from anywhere on the page when that box isn't focused. The box always holds
+  // one space, so a phone's Backspace has something to delete: Android keyboards
+  // send no usable key for it, only the deletion.
+  const SENTINEL = " ";
+  const resetInput = (el) => {
+    el.value = SENTINEL;
+    el.setSelectionRange?.(1, 1);
+  };
   const onInput = (e) => {
-    for (const ch of e.target.value) press(ch);
-    e.target.value = "";
+    const el = e.target;
+    if (e.nativeEvent.inputType?.startsWith("delete") || el.value.length < SENTINEL.length) {
+      if (phaseRef.current === "playing") release(gameRef.current);
+    } else {
+      for (const ch of el.value.slice(SENTINEL.length)) press(ch);
+    }
+    resetInput(el);
+  };
+  useEffect(() => {
+    if (inputRef.current) resetInput(inputRef.current);
+  }, []);
+  // On a phone, closing the keyboard mid-game pauses it: words falling with no
+  // way to type them is no fun. Resume brings the keyboard back.
+  const onInputBlur = () => {
+    if (touch() && phaseRef.current === "playing") setPhase("paused");
   };
   useEffect(() => {
     const onKey = (e) => {
@@ -242,7 +266,8 @@ export default function TypeDefense({ onScore }) {
         else setPhase("paused");
         return;
       }
-      if (e.key === "Backspace" && p === "playing") {
+      // From the text box, Backspace arrives as a deletion in onInput instead
+      if (e.key === "Backspace" && p === "playing" && e.target !== inputRef.current) {
         release(gameRef.current);
         return;
       }
@@ -266,19 +291,37 @@ export default function TypeDefense({ onScore }) {
     // start, press and focusInput only use refs and setters, so binding once is safe
   }, []);
 
-  // When a phone's keyboard opens, shrink the board so the whole sky stays in view above it
+  // When a phone's keyboard opens, shrink the board so the whole sky stays in view above it.
+  // In fullscreen the frame shrinks to the space above the keyboard (GameFrame does that)
+  // and the board takes what is left below the HUD; otherwise the page scrolls the HUD
+  // to the top and the board fits under it. Measured a frame later, once the frame has moved.
   useEffect(() => {
     const vv = window.visualViewport;
-    if (!vv || !matchMedia("(hover: none)").matches) return;
+    if (!vv || !touch()) return;
+    let raf = 0;
     const fit = () => {
-      const hud = hudRef.current;
-      if (!hud) return;
-      const keyboardOpen = vv.height < window.innerHeight * 0.8;
-      setFitHeight(keyboardOpen ? Math.max(220, vv.height - hud.offsetHeight - 16) : null);
-      if (keyboardOpen) hud.scrollIntoView({ block: "start" });
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const hud = hudRef.current;
+        const board = canvasRef.current?.parentElement;
+        if (!hud || !board) return;
+        const keyboardOpen = vv.height < window.innerHeight * 0.8;
+        if (!keyboardOpen) return setFitHeight(null);
+        const frame = board.closest(".frame.is-full, .frame:fullscreen");
+        if (frame) {
+          const above = board.getBoundingClientRect().top - frame.getBoundingClientRect().top;
+          setFitHeight(Math.max(160, vv.height - above - 8));
+        } else {
+          setFitHeight(Math.max(160, vv.height - hud.offsetHeight - 16));
+          hud.scrollIntoView({ block: "start" });
+        }
+      });
     };
     vv.addEventListener("resize", fit);
-    return () => vv.removeEventListener("resize", fit);
+    return () => {
+      vv.removeEventListener("resize", fit);
+      cancelAnimationFrame(raf);
+    };
   }, []);
 
   usePauseOnHide(() => setPhase((p) => (p === "playing" ? "paused" : p)));
@@ -310,7 +353,8 @@ export default function TypeDefense({ onScore }) {
 
   return (
     <div className="td">
-      <div className="game-row">
+      {/* Tapping these leaves the text box focused, so the keyboard stays up */}
+      <div className="game-row" onPointerDown={(e) => e.preventDefault()}>
         <button
           className="btn small"
           onClick={() => {
@@ -348,7 +392,13 @@ export default function TypeDefense({ onScore }) {
       </div>
       <div
         className="td-board"
+        // Keep the text box focused when the sky is tapped, so the keyboard stays up.
+        // Starting and resuming wait for the click: iOS only opens the keyboard
+        // for a focus that comes from a finished tap.
         onPointerDown={(e) => {
+          if (!e.target.closest("button, input")) e.preventDefault();
+        }}
+        onClick={(e) => {
           if (e.target.closest("button")) return;
           if (phase === "ready") start();
           else if (phase === "paused") setPhase("playing");
@@ -370,6 +420,7 @@ export default function TypeDefense({ onScore }) {
           spellCheck="false"
           enterKeyHint="go"
           onInput={onInput}
+          onBlur={onInputBlur}
         />
         {banner && phase === "playing" && <p className="td-banner">{banner}</p>}
         {phase !== "playing" && (
