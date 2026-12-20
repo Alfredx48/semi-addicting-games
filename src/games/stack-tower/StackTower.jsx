@@ -17,8 +17,11 @@ function blockPath(ctx, x, y, w, h, r) {
   ctx.roundRect(x, y, w, h, r);
 }
 
-function draw(ctx, w, h, tower, view, now) {
-  const s = w / WIDTH;
+// Pixels per world unit. In a window the play area is the canvas's width. In fullscreen
+// it keeps its 3:4 shape, as big as fits, and the sky fills the rest.
+const scaleFor = (w, h, full) => (full ? Math.min(w / WIDTH, (h * 3) / 4 / WIDTH) : w / WIDTH);
+
+function draw(ctx, w, h, s, tower, view, now) {
   const height = tower.score;
   // The sky darkens into space as the tower climbs
   const t = Math.min(1, height / 40);
@@ -44,6 +47,10 @@ function draw(ctx, w, h, tower, view, now) {
   // The ground
   ctx.fillStyle = "rgb(10 5 25 / 0.6)";
   ctx.fillRect(0, sy(0), w, h);
+
+  // The play area, centred
+  ctx.save();
+  ctx.translate((w - WIDTH * s) / 2, 0);
 
   tower.blocks.forEach((b, i) => {
     const top = sy((i + 1) * BLOCK_H);
@@ -96,6 +103,7 @@ function draw(ctx, w, h, tower, view, now) {
     ctx.fillRect((-p.w / 2) * s, -bh / 2, p.w * s, bh - 1);
     ctx.restore();
   }
+  ctx.restore();
 }
 
 export default function StackTower({ onScore }) {
@@ -187,7 +195,7 @@ export default function StackTower({ onScore }) {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const { ctx, w, h } = fitCanvas(canvas);
-    const s = w / WIDTH;
+    const s = scaleFor(w, h, !!canvas.closest(".frame.full"));
     const target = Math.max(0, (tower.blocks.length + 1) * BLOCK_H - (h / s) * 0.55);
     v.cam += (target - v.cam) * Math.min(1, dt * 5);
     for (const p of v.pieces) {
@@ -198,7 +206,7 @@ export default function StackTower({ onScore }) {
       p.life -= dt * 0.8;
     }
     v.pieces = v.pieces.filter((p) => p.life > 0);
-    draw(ctx, w, h, tower, v, now);
+    draw(ctx, w, h, s, tower, v, now);
   });
 
   return (
@@ -224,7 +232,7 @@ export default function StackTower({ onScore }) {
           <p key={cheer.key} className="st-cheer">{cheer.text}</p>
         )}
         {phase !== "playing" && (
-          <div className="st-overlay">
+          <div className="st-overlay fs-grow">
             <p className={`banner${phase === "over" ? " lose" : ""}`}>
               {phase === "over" ? `${hud.score} high` : phase === "paused" ? "Paused" : "Stack Tower"}
             </p>

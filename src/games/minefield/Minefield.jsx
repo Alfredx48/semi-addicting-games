@@ -3,8 +3,9 @@ import Segmented from "../../components/Segmented.jsx";
 import SoundToggle from "../../components/SoundToggle.jsx";
 import { confetti } from "../../lib/confetti";
 import { playSound } from "../../lib/sound";
+import { useStageShape } from "../../lib/stageShape";
 import { load, save } from "../../lib/storage";
-import { LEVELS, chord, minesLeft, newBoard, reveal, toggleFlag, transposeLevel } from "./logic";
+import { LEVELS, chord, minesLeft, newBoard, reveal, toggleFlag, transposeBoard, transposeLevel } from "./logic";
 import "./minefield.css";
 
 const LEVEL_OPTIONS = Object.entries(LEVELS).map(([value, l]) => ({
@@ -43,6 +44,14 @@ export default function Minefield({ onScore }) {
   const [newBest, setNewBest] = useState(false);
   const gridRef = useRef(null);
   const press = useRef({ timer: 0, fired: false });
+
+  // In fullscreen the board lies down or stands up to match the screen, mid-game too
+  const shape = useStageShape(gridRef);
+  useEffect(() => {
+    if (!shape || board.rows === board.cols || board.rows > board.cols === (shape === "tall")) return;
+    setBoard(transposeBoard(board));
+    setFocus(0);
+  }, [shape, board]);
 
   const playing = board.state === "playing";
   const started = board.laid;
@@ -183,7 +192,8 @@ export default function Minefield({ onScore }) {
   };
 
   return (
-    <div className="mf">
+    <div className="mf fs-wide">
+      <div className="fs-side">
       <div className="game-row">
         <Segmented label="Board" options={LEVEL_OPTIONS} value={levelKey} onChange={changeLevel} />
         <Segmented label="Tap to" options={TOOLS} value={tool} onChange={setTool} />
@@ -207,7 +217,10 @@ export default function Minefield({ onScore }) {
               : "Your first square is always safe."}
       </p>
 
-      <div className="mf-wrap" style={{ "--cols": board.cols }}>
+      </div>
+
+      <div className="fs-fit">
+      <div className="mf-wrap" style={{ "--cols": board.cols, "--rows": board.rows }}>
         <div
           ref={gridRef}
           className={`mf-grid${over ? " over" : ""}`}
@@ -246,6 +259,7 @@ export default function Minefield({ onScore }) {
             );
           })}
         </div>
+      </div>
       </div>
       <p className="mf-help">
         Right-click or long-press to flag. Click a number whose flags are all placed to open the rest around it.

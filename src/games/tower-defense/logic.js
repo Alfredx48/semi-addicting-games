@@ -203,6 +203,18 @@ export function newGame({ portrait = false, perks = {} } = {}) {
   };
 }
 
+// Turns a game in play on its side: the map for the other way up is the same road with
+// columns and rows swapped, so every position swaps too and the fight carries on as it was
+export function turnGame(game) {
+  game.map = makeMap(game.map.cols > game.map.rows);
+  for (const t of game.towers) {
+    [t.c, t.r] = [t.r, t.c];
+    t.aim = Math.PI / 2 - t.aim;
+  }
+  for (const thing of [...game.enemies, ...game.booms, ...game.shells]) [thing.x, thing.y] = [thing.y, thing.x];
+  for (const s of game.shells) [s.tx, s.ty] = [s.ty, s.tx];
+}
+
 export const tileKey = (c, r) => `${c},${r}`;
 
 export function canBuild(game, c, r) {

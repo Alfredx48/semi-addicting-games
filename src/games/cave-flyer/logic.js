@@ -23,6 +23,7 @@ export const SHIELD_GRACE = 1.2; // seconds of safety after a shield breaks
 export const UNITS_PER_METRE = 5;
 const SPIKE_FROM = 250; // no spikes until the player has warmed up
 const LOOKAHEAD = VIEW_W + COL_W * 6;
+const KEEP_BEHIND = VIEW_W * 2;
 
 // How wide the cave is at a given distance: it narrows steadily, then holds
 export const gapAt = (distance) => Math.max(MIN_GAP, START_GAP - distance / 55);
@@ -136,8 +137,8 @@ export function update(state, dt, holding) {
   state.y += state.vy * dt;
 
   while (lastX(state) < state.distance + LOOKAHEAD) addColumn(state);
-  // Forget what has scrolled off the left
-  const behind = state.distance - COL_W * 4;
+  // Forget what has scrolled off the left (a wide fullscreen still shows a lot of it)
+  const behind = state.distance - KEEP_BEHIND;
   while (state.cols.length > 2 && state.cols[1].x < behind) state.cols.shift();
   state.spikes = state.spikes.filter((s) => s.x + s.w > behind);
   state.gems = state.gems.filter((g) => g.x > behind);

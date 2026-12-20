@@ -54,3 +54,6 @@
   .mf-cell.n8 { color: #333; }
   .mf-cell.open .mf-icon { color: #2a1a4a; }
 }
+
+.frame.full .mf-wrap { width: min(100cqw, (100cqh - 4px) * var(--cols) / var(--rows)); }
+.frame.full .mf-help { display: none; }

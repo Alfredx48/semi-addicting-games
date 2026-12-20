@@ -116,6 +116,15 @@ function finish(board) {
   return { ...board, cells };
 }
 
+// The same board turned on its side, squares, flags and all
+export function transposeBoard(board) {
+  const { rows, cols } = board;
+  const turn = (i) => (i == null || i < 0 ? i : (i % cols) * rows + Math.floor(i / cols));
+  const cells = [];
+  board.cells.forEach((cell, i) => (cells[turn(i)] = cell));
+  return { ...board, rows: cols, cols: rows, cells, exploded: turn(board.exploded) };
+}
+
 // Swaps rows and columns, so a wide board fits a tall phone screen
 export function transposeLevel(level) {
   return { ...level, rows: level.cols, cols: level.rows };

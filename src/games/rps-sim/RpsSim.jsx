@@ -21,6 +21,7 @@ const DEFAULT_COUNT = 10;
 const MAX_COUNT = 100;
 const MAX_ENTITIES = 600;
 const MAX_WIDTH = 860;
+const MAX_AREA = MAX_WIDTH * 533; // the biggest board in a window, in square pixels
 const MIN_SPEED = 0.25;
 const MAX_SPEED = 8;
 const MAX_FRAME_SECONDS = 1 / 30; // avoid huge jumps after the tab was in the background
@@ -32,7 +33,8 @@ export default function RpsSim({ onScore }) {
   const wrapperRef = useRef(null);
   const canvasRef = useRef(null);
   const ctxRef = useRef(null);
-  const size = useRef({ width: MAX_WIDTH, height: 520 });
+  const size = useRef({ width: MAX_WIDTH, height: 520, zoom: 1 });
+  const batchSize = useRef(null); // the board the batch is being played on
   const entities = useRef([]);
   const batchEntities = useRef(null); // the batch game on show while watching
   const frame = useRef(0);
@@ -71,6 +73,7 @@ export default function RpsSim({ onScore }) {
   const [revived, setRevived, revivedRef] = useRefState(false);
   const [batchRunning, setBatchRunning] = useState(false);
   const [sandboxOpen, setSandboxOpen] = useState(false);
+  const [extrasOpen, setExtrasOpen] = useState(false); // the chart and batch panel, on a small fullscreen
   const [outcome, setOutcome] = useState(null); // what the last round came to, for sharing
 
   const rules = getRules(rulesId);
@@ -116,6 +119,9 @@ export default function RpsSim({ onScore }) {
     if (!ctx) return;
     const { width, height } = size.current;
     ctx.clearRect(0, 0, width, height);
+    // A batch keeps the board it started on, so if the screen has changed since, fit it in
+    const played = batchEntities.current && batchSize.current;
+    const fit = played ? Math.min(width / played.width, height / played.height) : 1;
     if (portalsRef.current && !watchRef.current) {
       ctx.save();
       portalPoints().forEach((point, i) => {
@@ -133,7 +139,10 @@ export default function RpsSim({ onScore }) {
       });
       ctx.restore();
     }
+    ctx.save();
+    if (fit !== 1) ctx.scale(fit, fit);
     for (const e of list) ctx.fillText(EMOJI[e.type], e.x, e.y);
+    ctx.restore();
   }, []);
   const draw = () => drawEntities(batchEntities.current ?? entities.current);
   const drawBatch = useCallback(
@@ -179,16 +188,33 @@ export default function RpsSim({ onScore }) {
     const wrapper = wrapperRef.current;
     ctxRef.current = canvas.getContext("2d");
     const resize = () => {
-      const width = Math.min(wrapper.clientWidth || MAX_WIDTH, MAX_WIDTH);
-      const height = Math.round(Math.min(560, Math.max(320, width * 0.62)));
+      const full = !!wrapper.closest(".frame.full") && wrapper.clientHeight > 0;
+      let width = Math.min(wrapper.clientWidth || MAX_WIDTH, MAX_WIDTH);
+      let height = Math.round(Math.min(560, Math.max(320, width * 0.62)));
+      let zoom = 1;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      size.current = { width, height };
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
-      canvas.style.height = `${height}px`;
+      if (full) {
+        // The board takes all the space. Past the size of the biggest window board the
+        // pieces grow with it, so a round plays out like it does there.
+        zoom = Math.max(1, Math.sqrt((wrapper.clientWidth * wrapper.clientHeight) / MAX_AREA));
+        width = wrapper.clientWidth / zoom;
+        height = wrapper.clientHeight / zoom;
+      }
+      // Into or out of fullscreen the pieces spread out or close up with the board
+      const was = size.current;
+      if (full || was.full) {
+        for (const e of entities.current) {
+          e.x *= width / was.width;
+          e.y *= height / was.height;
+        }
+      }
+      size.current = { width, height, zoom, full };
+      canvas.width = Math.round(width * zoom * dpr);
+      canvas.height = Math.round(height * zoom * dpr);
+      canvas.style.height = `${height * zoom}px`;
       const ctx = ctxRef.current;
       if (ctx) {
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0);
         ctx.font = EMOJI_FONT;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
@@ -403,7 +429,7 @@ export default function RpsSim({ onScore }) {
       return;
     }
     const rect = canvasRef.current.getBoundingClientRect();
-    entities.current.push(createEntity(brush, e.clientX - rect.left, e.clientY - rect.top));
+    entities.current.push(createEntity(brush, (e.clientX - rect.left) / size.current.zoom, (e.clientY - rect.top) / size.current.zoom));
     clampToBounds(entities.current, size.current.width, size.current.height);
     if (roundStarted && bet !== "none") setMeddled(true);
     const current = countTypes(entities.current, rules);
@@ -427,7 +453,8 @@ export default function RpsSim({ onScore }) {
       if (state && !was) {
         cancelAnimationFrame(frame.current);
         setRunning(false);
-        wrapperRef.current?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+        setExtrasOpen(false);
+        if (!size.current.full) wrapperRef.current?.scrollIntoView?.({ behavior: "smooth", block: "center" });
       } else if (!state && was) {
         batchEntities.current = null;
         drawEntities(entities.current);
@@ -451,7 +478,8 @@ export default function RpsSim({ onScore }) {
     .join(", ")}`;
 
   return (
-    <div className="rps">
+    <div className="rps fs-wide">
+      <div className="fs-side">
       <div className="rps-stats">
         <p className="rps-legend" aria-label="On the board">
           {shownRules.types.map((type) => (
@@ -502,6 +530,7 @@ export default function RpsSim({ onScore }) {
         <button type="button" className="btn small" aria-expanded={sandboxOpen} aria-controls="rps-sandbox" onClick={() => setSandboxOpen((o) => !o)}>
           Sandbox
         </button>
+        <button type="button" className="btn small fs-only rps-more" onClick={() => setExtrasOpen(true)}>Chart &amp; batch</button>
         {custom && <span className="rps-badge">Custom rules</span>}
         <button className="btn small" aria-pressed={portals} onClick={togglePortals} disabled={!!watch || batchRunning}>
           {portals ? "◉ Portals on" : "◎ Portals"}
@@ -538,11 +567,18 @@ export default function RpsSim({ onScore }) {
         onReset={resetSandbox}
       />
 
+      </div>
+
+      <div className="fs-fit">
       <div className="rps-board" ref={wrapperRef}>
         <canvas ref={canvasRef} role="img" aria-label={boardLabel} onPointerDown={drop} />
         {watch && <p className="rps-board-overlay" aria-hidden="true">{watchMessage()}</p>}
       </div>
 
+      </div>
+
+      {/* Beside the board on a big fullscreen; opens over it on a small one */}
+      <div className={`fs-more rps-extras${extrasOpen ? " open" : ""}`}>
       <div className="rps-chart-wrap">
         <PopulationChart
           getSamples={() => samples.current}
@@ -575,12 +611,14 @@ export default function RpsSim({ onScore }) {
         rules={rules}
         sim={simOptions(sandbox)}
         custom={custom}
-        boardSize={() => size.current}
+        boardSize={() => (batchSize.current = size.current)}
         onStart={onBatchStart}
         drawBoard={drawBatch}
         onWatchChange={watchChange}
         onRunningChange={setBatchRunning}
       />
+      <button type="button" className="btn primary fs-only rps-back" onClick={() => setExtrasOpen(false)}>Back to the board</button>
+      </div>
     </div>
   );
 }

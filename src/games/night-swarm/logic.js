@@ -212,7 +212,8 @@ export function newRun({ seed = (Math.random() * 2 ** 32) >>> 0, view = { hw: 18
     bossesDone: 0,
     rng: seededRandom(seed),
     time: 0,
-    view,
+    view, // half the size of the field the rules work in: weapon reach and spawning
+    sight: null, // half the size of the field on screen, when that is more than `view`
     player: { x: 0, y: 0, hp: BASE_HP, fx: 1, fy: 0, hurt: 0 },
     level: 1,
     xp: 0,
@@ -278,9 +279,23 @@ export function forEnemiesNear(run, x, y, r, fn) {
 
 // ---- Spawning ----
 
+// Enemies appear on a ring around the player that takes in the whole view.
 function spawnDistance(run) {
   return Math.hypot(run.view.hw, run.view.hh) + 16;
 }
+
+// A full screen shows more of the field than the rules' view, so the ring can be in
+// plain sight. There an enemy starts just past the edge of the screen instead, and
+// rushes in to the ring (see moveEnemies). From the ring on, it's the same fight at
+// any screen size.
+const RUSH = 140; // units a second, quicker than any player
+export const offScreenDistance = (run, angle, r = BIGGEST_R) => {
+  const ring = spawnDistance(run);
+  if (!run.sight) return ring;
+  const m = r + 14; // clear of the edge, crown and wings included
+  const edge = Math.min((run.sight.hw + m) / Math.abs(Math.cos(angle) || 1e-9), (run.sight.hh + m) / Math.abs(Math.sin(angle) || 1e-9));
+  return Math.max(ring, edge);
+};
 
 export function spawnEnemy(run, kind, x, y) {
   const base = ENEMIES[kind];
@@ -290,9 +305,12 @@ export function spawnEnemy(run, kind, x, y) {
   return e;
 }
 
-function spawnAround(run, kind, angle, dist = spawnDistance(run)) {
+function spawnAround(run, kind, angle) {
   const { x, y } = run.player;
-  return spawnEnemy(run, kind, x + Math.cos(angle) * dist, y + Math.sin(angle) * dist);
+  const dist = offScreenDistance(run, angle, ENEMIES[kind].r);
+  const e = spawnEnemy(run, kind, x + Math.cos(angle) * dist, y + Math.sin(angle) * dist);
+  e.rush = dist > spawnDistance(run);
+  return e;
 }
 
 function spawn(run, dt, events) {
@@ -375,7 +393,7 @@ export function useItem(run, kind, events) {
     for (const g of run.gems) g.pull = g.vac = true;
     for (const c of run.coinDrops) c.pull = true;
   } else if (kind === "flare") {
-    const { hw, hh } = run.view;
+    const { hw, hh } = run.sight ?? run.view; // "every enemy on screen", whatever its size
     for (const e of run.enemies) {
       if (e.hp <= 0 || Math.abs(e.x - p.x) > hw + e.r || Math.abs(e.y - p.y) > hh + e.r) continue;
       if (e.kind === "boss") hit(run, e, e.maxHp * 0.05, events, 0, p, true);
@@ -518,7 +536,9 @@ function moveShots(run, dt, events) {
 
 function moveEnemies(run, dt, s, events) {
   const p = run.player;
-  const far = spawnDistance(run) * 1.6;
+  const ring = spawnDistance(run);
+  // Never far enough to vanish while it can still be seen
+  const far = Math.max(ring * 1.6, run.sight ? Math.hypot(run.sight.hw, run.sight.hh) + BIGGEST_R : 0);
   let hurt = 0;
   if (run.frozen > 0) {
     // Frozen solid: nobody moves and nobody bites
@@ -530,10 +550,21 @@ function moveEnemies(run, dt, s, events) {
     const dx = p.x - e.x;
     const dy = p.y - e.y;
     const d = Math.hypot(dx, dy) || 1;
+    if (e.rush) {
+      if (d > ring) {
+        // Still coming in from past the edge of a big screen
+        const step = Math.min(d - ring, RUSH * dt);
+        e.x += (dx / d) * step;
+        e.y += (dy / d) * step;
+        continue;
+      }
+      e.rush = false;
+    }
     // Left far behind: bring it back in front, so the pressure never drops off
     if (d > far) {
       const a = Math.atan2(p.fy, p.fx) + (run.rng() - 0.5) * 1.6;
-      const sd = spawnDistance(run);
+      const sd = offScreenDistance(run, a, e.r);
+      e.rush = sd > ring;
       e.x = p.x + Math.cos(a) * sd;
       e.y = p.y + Math.sin(a) * sd;
       continue;

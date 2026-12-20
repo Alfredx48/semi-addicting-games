@@ -94,3 +94,65 @@
   .ns-shop-over .ns-shop > ul > li strong { font-size: 0.85rem; }
   .ns-shop-over .ns-shop .btn { min-width: 0; width: 100%; padding: 4px 6px; font-size: 0.78rem; }
 }
+
+/* Fullscreen: the field fills the stage, with the scores over its top edge and the
+   loadout over its bottom edge */
+.frame.full .frame-stage:has(> .ns) { padding: 0; background: #121a24; }
+.frame.full .ns { position: relative; }
+.frame.full .ns-board { position: absolute; inset: 0; max-width: none; }
+.frame.full .ns-board canvas { height: 100%; aspect-ratio: auto; border: 0; border-radius: 0; }
+.frame.full .ns-top, .frame.full .ns-bottom { position: absolute; left: 0; right: 0; z-index: 2; pointer-events: none; }
+.frame.full .ns-top { top: 0; flex-flow: row wrap; justify-content: center; gap: 4px 22px; padding: 14px 12px 4px; }
+.frame.full .ns-top button { pointer-events: auto; }
+.frame.full .ns-bottom { bottom: 0; padding: 0 12px 10px; }
+.frame.full .ns-hud { color: #fff; text-shadow: 0 1px 3px #000, 0 0 8px rgb(0 0 0 / 0.8); }
+.frame.full .ns-hud span { color: #c9c3dc; }
+.frame.full .ns-hud .ns-coins { color: #ffd23f; }
+.frame.full .ns-loadout li { background: color-mix(in srgb, var(--panel) 82%, transparent); }
+.frame.full .ns-loadout li.empty { background: rgb(8 6 24 / 0.35); border-color: rgb(255 255 255 / 0.25); }
+.frame.full .ns-overlay { border-radius: 0; padding: calc(var(--ns-top) + 6px) 12px calc(var(--ns-bottom) + 6px); }
+@container stage (max-width: 600px) {
+  .frame.full .ns-hud { gap: 2px 12px; font-size: 0.95rem; }
+  .frame.full .ns-hud span { margin-right: 4px; font-size: 0.8rem; }
+}
+/* A phone on its side: the cards need the height more than the loadout does */
+@container stage (max-height: 480px) {
+  .frame.full .ns-top { padding-top: 10px; }
+  .frame.full .ns-overlay { gap: 6px; padding-bottom: 8px; }
+  .frame.full .ns.choosing .ns-bottom, .frame.full .ns:has(.ns-overlay) .ns-bottom { visibility: hidden; }
+  .frame.full .ns-levelup .banner { margin: 0; font-size: 1.2rem; }
+  .frame.full .ns-cards { grid-template-columns: repeat(3, minmax(0, 250px)); }
+  .frame.full .ns-card { padding: 8px 8px 8px; gap: 2px; }
+  .frame.full .ns-card svg { width: 28px; height: 28px; }
+  .frame.full .ns-card span, .frame.full .ns-tip { font-size: 0.75rem; }
+}
+@container stage (min-width: 1100px) and (min-height: 700px) {
+  .frame.full .ns-hud { font-size: 1.35rem; gap: 6px 32px; }
+  .frame.full .ns-hud span { font-size: 1.1rem; }
+  .frame.full .ns-cards { grid-template-columns: repeat(3, minmax(0, 250px)); gap: 16px; }
+  .frame.full .ns-card { padding: 22px 16px 18px; gap: 6px; font-size: 1.15rem; }
+  .frame.full .ns-card svg { width: 56px; height: 56px; }
+  .frame.full .ns-card strong { font-size: 1.2rem; }
+  .frame.full .ns-card span { font-size: 1rem; }
+  .frame.full .ns-tip, .frame.full .ns-tip b { font-size: 0.88rem; }
+}
+/* The whole shop in view on a phone, either way up */
+@container stage (max-width: 600px) {
+  .frame.full .ns-shop-over .ns-shop { padding: 8px; }
+  .frame.full .ns-shop-over .ns-shop > ul > li { padding: 4px 8px; gap: 2px; }
+  .frame.full .ns-shop-over .ns-shop > ul > li span { font-size: 0.7rem; line-height: 1.25; }
+  .frame.full .ns-shop-over .ns-shop .btn { min-height: 28px; padding: 2px 6px; }
+}
+@container stage (max-height: 480px) {
+  .frame.full .ns-shop-over .ns-shop { padding: 6px 10px; }
+  .frame.full .ns-shop-over .ns-shop h3 { margin: 0 0 4px; font-size: 0.9rem; }
+  .frame.full .ns-shop-over .ns-shop-note { display: none; }
+  .frame.full .ns-shop-over .ns-shop > ul { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+  .frame.full .ns-shop-over .ns-shop > ul > li { flex-direction: column; align-items: stretch; gap: 2px; padding: 3px 8px; }
+  .frame.full .ns-shop-over .ns-shop > ul > li strong { font-size: 0.8rem; }
+  .frame.full .ns-shop-over .ns-shop > ul > li span { font-size: 0.68rem; line-height: 1.2; }
+  .frame.full .ns-shop-over .ns-shop .btn { min-height: 26px; padding: 1px 6px; font-size: 0.74rem; }
+}
+@container stage (min-width: 1900px) and (min-height: 1100px) {
+  .frame.full .ns-top > *, .frame.full .ns-bottom > *, .frame.full .ns-levelup > * { zoom: 1.35; }
+}

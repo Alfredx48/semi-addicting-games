@@ -3,6 +3,7 @@ import SoundToggle from "../../components/SoundToggle.jsx";
 import { confetti } from "../../lib/confetti";
 import { fitCanvas, useFrameLoop, usePauseOnHide } from "../../lib/gameLoop";
 import { playSound } from "../../lib/sound";
+import { useStageShape } from "../../lib/stageShape";
 import { load, save } from "../../lib/storage";
 import { toast } from "../../lib/toast";
 import {
@@ -28,6 +29,7 @@ import {
   stat,
   TOWER_IDS,
   TOWERS,
+  turnGame,
   towerAt,
   update,
   upgrade,
@@ -275,6 +277,18 @@ export default function TowerDefense({ onScore }) {
   }
   const refresh = () => setHud(snapshot(gameRef.current));
 
+  // In fullscreen the map lies down or stands up to match the screen, mid-game too
+  const shape = useStageShape(canvasRef);
+  useEffect(() => {
+    const g = gameRef.current;
+    if (!shape || g.map.rows > g.map.cols === (shape === "tall")) return;
+    turnGame(g);
+    view.current.ghost = null;
+    pending.current = null;
+    refresh();
+    // `hud` too: a new game starts the way round a window would have it
+  }, [shape, hud]);
+
   const restart = () => {
     gameRef.current = newGame({ portrait: isPortrait(), perks: bankRef.current.perks });
     setSelected(null);
@@ -507,7 +521,8 @@ export default function TowerDefense({ onScore }) {
   const showShop = shopOpen && (fresh || hud.over);
 
   return (
-    <div className="tdl">
+    <div className="tdl fs-stack">
+      <div className="fs-side">
       <div className="game-row">
         <button className="btn primary" onClick={send} disabled={!canSend}>
           {hud.over ? "Game over" : hud.active ? `Wave ${hud.wave} coming…` : `Send wave ${next}`}
@@ -546,7 +561,10 @@ export default function TowerDefense({ onScore }) {
         <p className="tdl-warn">Wave {next} has a boss. If it gets through, it costs 10 lives.</p>
       )}
 
-      <div className={`tdl-board${portrait ? " tall" : ""}`}>
+      </div>
+
+      <div className="fs-fit">
+      <div style={{ "--shape": game.map.cols / game.map.rows }} className={`tdl-board${portrait ? " tall" : ""}`}>
         <canvas
           ref={canvasRef}
           style={{ aspectRatio: `${game.map.cols} / ${game.map.rows}` }}
@@ -558,7 +576,7 @@ export default function TowerDefense({ onScore }) {
           aria-label="Tower Defense: the map, with the road and your towers"
         />
         {paused && !hud.over && (
-          <div className="tdl-overlay">
+          <div className="tdl-overlay fs-grow">
             <p className="banner">Paused</p>
             <button className="btn primary" onClick={() => setPaused(false)}>
               Resume
@@ -566,7 +584,7 @@ export default function TowerDefense({ onScore }) {
           </div>
         )}
         {result && (
-          <div className="tdl-overlay">
+          <div className="tdl-overlay fs-grow">
             <p className={`banner${result.won ? "" : " lose"}`}>
               {result.won ? "The castle stands!" : "The castle fell"}
             </p>
@@ -591,7 +609,7 @@ export default function TowerDefense({ onScore }) {
           </div>
         )}
         {showShop && (
-          <div className="tdl-overlay tdl-shop-over">
+          <div className="tdl-overlay tdl-shop-over fs-grow">
             {workshop}
             <button className="btn primary" onClick={() => setShopOpen(false)}>
               Done
@@ -600,6 +618,9 @@ export default function TowerDefense({ onScore }) {
         )}
       </div>
 
+      </div>
+
+      <div className="fs-side">
       {/* On phones this dock stays pinned to the bottom of the screen, under the map */}
       <div className="tdl-dock">
       {selTower ? (
@@ -703,6 +724,7 @@ export default function TowerDefense({ onScore }) {
           : "Click grass to build. Click a tower to upgrade (U) or sell (S) it. Space sends the next wave."}
         {!hud.active && !hud.over && hud.wave > 0 && ` Clearing wave ${next} pays $${waveReward(next)}.`}
       </p>
+      </div>
     </div>
   );
 }

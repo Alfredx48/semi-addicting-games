@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seededRandom } from "../../lib/gameLoop";
-import { LEVELS, chord, flagsPlaced, layMines, minesLeft, neighbours, newBoard, reveal, toggleFlag, transposeLevel, won } from "./logic";
+import { LEVELS, chord, flagsPlaced, layMines, minesLeft, neighbours, newBoard, reveal, toggleFlag, transposeBoard, transposeLevel, won } from "./logic";
 
 // A board from a picture: * is a mine, . is empty
 function fromRows(rows) {
@@ -125,5 +125,26 @@ describe("chording", () => {
 describe("levels", () => {
   it("transposes a wide level for tall screens", () => {
     expect(transposeLevel(LEVELS.hard)).toMatchObject({ rows: 30, cols: 16, mines: 99 });
+  });
+});
+
+describe("transposeBoard", () => {
+  it("turns the squares, their numbers and flags on their side", () => {
+    let b = fromRows(["*...", "....", "..*."]);
+    b = toggleFlag(reveal(b, 3), 0);
+    const t = transposeBoard(b);
+    expect([t.rows, t.cols]).toEqual([4, 3]);
+    b.cells.forEach((cell, i) => expect(t.cells[(i % 4) * 3 + Math.floor(i / 4)]).toBe(cell));
+    t.cells.forEach((cell, i) => {
+      if (!cell.mine) expect(cell.n).toBe(neighbours(t, i).filter((j) => t.cells[j].mine).length);
+    });
+    expect(transposeBoard(t)).toEqual(b);
+  });
+
+  it("keeps track of the mine that went off", () => {
+    const b = reveal(fromRows(["..*.", "...."]), 2);
+    expect(b.state).toBe("lost");
+    const t = transposeBoard(b);
+    expect(t.cells[t.exploded]).toBe(b.cells[b.exploded]);
   });
 });

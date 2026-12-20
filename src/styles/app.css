@@ -219,26 +219,88 @@ button { font: inherit; color: inherit; }
    selects the HUD text and pops up iOS's Copy / Search menu */
 .frame-bar, .frame-stage { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .frame-stage input, .frame-stage textarea { -webkit-user-select: text; user-select: text; }
-.frame:fullscreen { overflow: auto; border-radius: 0; }
-.frame:fullscreen .frame-stage { min-height: calc(100vh - 70px); display: grid; align-content: center; }
 
-/* Fullscreen for phones without the Fullscreen API (iPhone): the frame
-   covers the page and fills the visible screen, clear of the notch. */
+/* Wrappers the games use to lay themselves out in fullscreen. Outside it they
+   don't exist as far as layout goes, so the page looks the same without them. */
+.fs-top, .fs-side, .fs-fit, .fs-more { display: contents; }
+.fs-only { display: none !important; }
+
+/* ---------- fullscreen ----------
+   .full is set both in real fullscreen and in the stand-in for phones without the
+   Fullscreen API (iPhone, also .is-full), where the frame covers the page instead.
+   The frame is exactly one screen tall: the bar on top, and the stage gets the rest. */
 .sag-full, .sag-full body { overflow: hidden; overscroll-behavior: none; }
 .frame.is-full {
-  position: fixed; inset: 0; z-index: 50; margin: 0; border: 0; border-radius: 0; box-shadow: none;
-  height: 100vh; height: 100dvh; overflow-y: auto; overscroll-behavior: contain;
-  display: flex; flex-direction: column; background: var(--bg-2);
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  position: fixed; inset: 0; z-index: 50;
+  height: 100vh; height: 100dvh; overscroll-behavior: contain;
 }
-.frame.is-full .frame-bar { padding: 8px 12px; gap: 6px 10px; flex-wrap: nowrap; }
-.frame.is-full .frame-bar h1 { font-size: 1.05rem; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.frame.is-full .frame-best { display: none; }
-.frame.is-full .frame-actions { flex-wrap: nowrap; flex: none; }
-.frame.is-full .frame-actions .btn { white-space: nowrap; }
-.frame.is-full .frame-stage { flex: 1; display: grid; align-content: center; padding: 8px; }
-/* Keyboard up: keep the game at the top, in the part of the screen still showing */
-.frame.kb-open .frame-stage { align-content: start; min-height: 0; }
+.frame.full {
+  display: flex; flex-direction: column; margin: 0; border: 0; border-radius: 0; box-shadow: none;
+  box-sizing: border-box; overflow: hidden; background: var(--bg-2);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) max(env(safe-area-inset-bottom), var(--kb, 0px)) env(safe-area-inset-left);
+}
+.frame.full .frame-bar { flex: none; padding: 8px 12px; gap: 6px 10px; flex-wrap: nowrap; }
+.frame.full .frame-bar h1 { font-size: 1.05rem; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.frame.full .frame-actions { flex-wrap: nowrap; flex: none; }
+.frame.full .frame-actions .btn { white-space: nowrap; }
+@media (max-width: 900px) { .frame.full .frame-best { display: none; } }
+@media (max-height: 480px) { .frame.full .frame-bar { padding: 3px 12px; } }
+.frame.full .howto { flex: none; max-height: 40%; overflow-y: auto; }
+
+/* The stage is a container, so games can size their boards by the space there
+   really is (cqw, cqh) and pick a layout by its shape rather than the window's. */
+.frame.full .frame-stage { flex: 1 1 0; min-height: 0; padding: 8px; overflow: hidden; container: stage / size; }
+.frame.full .frame-stage > div:where(:not(.fps-meter)) {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; max-width: none; height: 100%; min-height: 0; margin: 0;
+}
+/* Controls and scores in one row, wrapping when it runs out of width */
+.frame.full .fs-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 24px; flex: none; max-width: 100%; }
+/* Takes all the room left over and centres a board in it. Inside, 100cqw and
+   100cqh are that room, so a board of shape W:H is min(100cqw, 100cqh * W / H). */
+.frame.full .fs-fit {
+  flex: 1 1 0; display: grid; place-items: center; width: 100%; min-width: 0; min-height: 0; container-type: size;
+}
+/* Wide screens: the controls move beside the board, which then gets the full height */
+.frame.full .fs-side { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: none; max-width: 100%; }
+@container stage (min-aspect-ratio: 1/1) {
+  .frame.full .frame-stage .fs-wide { flex-direction: row; gap: clamp(8px, 1.5cqw, 28px); }
+  .frame.full .fs-wide > .fs-side { width: var(--side, clamp(170px, 23cqw, 560px)); max-height: 100%; justify-content: center; }
+  .frame.full .fs-wide > .fs-fit { height: 100%; width: auto; }
+  /* The same with two groups of controls: one above the other, and the board beside both */
+  .frame.full .frame-stage .fs-stack {
+    display: grid; grid-template: "a fit" minmax(auto, 1fr) "b fit" minmax(auto, 1fr) / var(--side, clamp(170px, 23cqw, 560px)) minmax(0, 1fr);
+    gap: 8px clamp(8px, 1.5cqw, 28px);
+  }
+  .frame.full .fs-stack > .fs-side { grid-area: a; align-self: end; width: 100%; }
+  .frame.full .fs-stack > .fs-fit ~ .fs-side { grid-area: b; align-self: start; }
+  .frame.full .fs-stack > .fs-fit { grid-area: fit; height: 100%; }
+  .frame.full :is(.fs-wide, .fs-stack) > .fs-side .segmented { flex-wrap: wrap; justify-content: center; border-radius: 20px; }
+}
+/* A phone on its side: small controls leave the height to the board */
+@container stage (max-height: 480px) {
+  .frame.full .fs-side { gap: 6px; }
+  .frame.full .fs-side .game-row { gap: 5px; }
+  .frame.full .fs-side .segmented button { padding: 4px 8px; font-size: 0.8rem; }
+  .frame.full .fs-side .btn { min-height: 32px; padding: 3px 10px; font-size: 0.82rem; }
+}
+/* A desktop screen: controls and messages grow along with the board */
+@container stage (min-width: 1100px) and (min-height: 700px) {
+  .frame.full .fs-top > *, .frame.full :is(.fs-wide, .fs-stack) > .fs-side > *, .frame.full .fs-grow > * { zoom: 1.25; }
+}
+@container stage (min-width: 1900px) and (min-height: 1100px) {
+  .frame.full .fs-top > *, .frame.full :is(.fs-wide, .fs-stack) > .fs-side > *, .frame.full .fs-grow > * { zoom: 1.6; }
+}
+/* Extras that don't fit beside a board: a panel over the game, opened by a .fs-only button */
+.frame.full .fs-only { display: inline-flex !important; }
+.frame.full .fs-more { display: none; }
+.frame.full .fs-more.open {
+  display: flex; flex-direction: column; align-items: center; gap: 12px; position: absolute; inset: 0; z-index: 4;
+  padding: 12px; overflow-y: auto; overscroll-behavior: contain; background: var(--bg-2);
+}
+.frame.full .fs-more > * { flex: none; width: min(900px, 100%); }
+.frame.full .fs-more > .btn { width: auto; position: sticky; bottom: 0; }
+.frame.full .fps-meter { top: auto; bottom: 6px; }
 
 /* shared in-game bits */
 .game-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }

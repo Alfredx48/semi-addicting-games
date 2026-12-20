@@ -243,3 +243,35 @@
   .cl-result .banner { font-size: 1.6rem; }
   .cl-pay { padding: 6px 14px; font-size: 0.88rem; }
 }
+
+/* Fullscreen: the board fills the stage, and while aiming the upgrades sit in one row
+   over the ground at the bottom of it (after a flight they are on the result card) */
+.frame.full .cl { position: relative; }
+.frame.full .cl-goal { flex: none; max-width: none; }
+.frame.full .cl-board { flex: 1 1 0; min-height: 0; max-width: none; }
+.frame.full .cl-board canvas { height: 100%; aspect-ratio: auto; }
+.frame.full .cl-hint { top: 12px; bottom: auto; }
+.frame.full .cl-shop { position: absolute; left: 0; right: 0; bottom: 6px; width: auto; max-width: none; padding: 0 8px; display: none; }
+.frame.full .cl.aim .cl-shop { display: block; }
+.frame.full .cl-shop h3, .frame.full .cl-shop li span:not(.cl-pips) { display: none; }
+.frame.full .cl-shop ul { grid-template-columns: repeat(5, minmax(0, 190px)); justify-content: center; gap: 6px; }
+.frame.full .cl-shop li { padding: 4px 8px; gap: 6px; }
+.frame.full .cl-shop li strong { font-size: 0.85rem; }
+.frame.full .cl-shop li .btn { min-width: 0; padding: 4px 10px; }
+.frame.full .cl-shop li .cl-pips i { width: 8px; }
+.frame.full .cl-foot { width: fit-content; margin: 4px auto 0; padding: 1px 10px; border-radius: 99px; background: rgb(0 0 0 / 0.45); color: #fff; font-size: 0.8rem; }
+.frame.full .cl-foot .cl-link { color: #ffd23f; }
+@container stage (max-width: 760px) {
+  .frame.full .cl-shop li { flex-direction: column; gap: 3px; padding: 4px 2px; text-align: center; }
+  .frame.full .cl-shop li > div { justify-items: center; }
+  .frame.full .cl-shop li strong { font-size: 0.72rem; }
+  .frame.full .cl-shop li .btn { width: 100%; padding: 3px 2px; font-size: 0.75rem; }
+  .frame.full .cl-shop li .cl-pips i { width: 6px; }
+}
+@container stage (max-height: 480px) {
+  .frame.full .cl-foot { display: none; }
+  .frame.full .cl-result { gap: 5px; padding: 6px; }
+  .frame.full .cl-result .banner { margin: 0; font-size: 1.2rem; }
+  .frame.full .cl-pay { display: flex; gap: 16px; padding: 3px 14px; font-size: 0.85rem; }
+  .frame.full .cl-quick { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}

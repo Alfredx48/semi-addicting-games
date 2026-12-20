@@ -1,5 +1,5 @@
 .bd { display: grid; gap: 12px; justify-items: center; min-width: 0; }
-.bd > * { max-width: 100%; }
+.bd > *, .bd > .fs-side > *, .bd > .fs-fit > * { max-width: 100%; }
 .bd-hud { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: min(460px, 100%); }
 .bd-hud div {
   display: flex; flex-direction: column; align-items: center; padding: 4px 6px;
@@ -74,3 +74,26 @@
 }
 .bd-btn.word { font-size: 0.78rem; letter-spacing: 0; padding: 0; }
 @media (max-width: 380px) { .bd-btn.word { font-size: 0.64rem; } }
+
+/* Fullscreen: the well is as tall as fits, with room beside it for the two panels */
+.frame.full .bd-play {
+  --side-panel: clamp(48px, min(16cqw, 14cqh), 150px);
+  grid-template-columns: var(--side-panel) auto var(--side-panel); gap: clamp(6px, 1.4cqw, 20px);
+}
+.frame.full .bd-well { width: min(50cqh, 100cqw - 2 * var(--side-panel) - 2 * clamp(6px, 1.4cqw, 20px)); min-width: 0; }
+.frame.full .bd-mini { width: calc(var(--side-panel) - 12px); height: calc(var(--side-panel) - 12px); }
+.frame.full .bd-next .bd-mini:not(:nth-child(2)) { width: calc(var(--side-panel) * 0.68); height: calc(var(--side-panel) * 0.68); }
+.frame.full .bd-touch { flex: none; }
+@container stage (min-aspect-ratio: 1/1) {
+  .frame.full .bd-hud { grid-template-columns: 1fr 1fr; width: 100%; }
+  .frame.full .bd-touch { width: 190px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* turn, turn, hold / left, down, right / drop */
+  .frame.full .bd-btn:nth-child(2), .frame.full .bd-btn:nth-child(6) { order: -2; }
+  .frame.full .bd-btn:nth-child(1) { order: -1; }
+  .frame.full .bd-btn:nth-child(7) { grid-column: 1 / -1; }
+}
+@container stage (max-height: 480px) {
+  .frame.full .bd-overlay { padding: 6px; gap: 6px; font-size: 0.85rem; }
+  .frame.full .bd-overlay .banner { font-size: 1.2rem; }
+  .frame.full .bd-keys { display: none; }
+}

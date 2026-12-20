@@ -578,7 +578,7 @@ export default function OnlineTicTacToe() {
   else note = <>You play <span className={`mark-${mine}`}>{mine}</span></>;
 
   return (
-    <div className="ttt ttto">
+    <div className={`ttt ttto${inGame ? " fs-wide" : ""}`}>
       {!inGame ? (
         <div className="ttto-panel">
           {s.phase === "lobby" && (
@@ -640,6 +640,7 @@ export default function OnlineTicTacToe() {
         </div>
       ) : (
         <>
+          <div className="fs-side">
           <div className="ttt-scoreboard" aria-label="Score">
             <div className={`ttt-score${s.scores.you > s.scores.friend ? " leading" : ""}`}>
               <span className="ttt-score-label">You</span>
@@ -658,6 +659,9 @@ export default function OnlineTicTacToe() {
           <p className="ttt-status" aria-live="polite">{status}</p>
           <p className="ttto-note" aria-live="polite">{note}</p>
 
+          </div>
+
+          <div className="fs-fit">
           <div className="ttt-board-wrap" style={{ "--ttt-n": 3 }}>
             <div
               className={`ttt-board${r?.early ? " dead-draw" : ""}`}
@@ -690,6 +694,9 @@ export default function OnlineTicTacToe() {
             )}
           </div>
 
+          </div>
+
+          <div className="fs-side">
           <div className="ttt-actions">
             {s.phase === "left" ? (
               <button className="btn primary" onClick={createOwn}>Create a new game</button>
@@ -755,6 +762,7 @@ export default function OnlineTicTacToe() {
               <p>The first move will appear here.</p>
             )}
           </details>
+          </div>
         </>
       )}
 

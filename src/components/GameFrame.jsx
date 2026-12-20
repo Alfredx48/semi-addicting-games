@@ -41,41 +41,45 @@ export default function GameFrame({ game }) {
   // Real fullscreen where the browser allows it on an element (desktop,
   // Android, iPad). iPhone Safari and Chrome only allow it for <video>, so
   // there the frame fills the screen with CSS instead ("full" mode).
-  const [full, setFull] = useState(false);
-  const nativeFull = typeof document !== "undefined" && document.fullscreenEnabled;
+  // Either way it gets the class "full", which is what the games' CSS looks for.
+  const [mode, setMode] = useState(null); // null | "native" | "css"
+  const full = mode !== null;
+  const cssFull = mode === "css";
 
   useEffect(() => {
-    if (!nativeFull) return;
-    const sync = () => setFull(document.fullscreenElement === frameRef.current);
+    const sync = () =>
+      setMode((m) => (document.fullscreenElement && document.fullscreenElement === frameRef.current ? "native" : m === "native" ? null : m));
     document.addEventListener("fullscreenchange", sync);
     return () => document.removeEventListener("fullscreenchange", sync);
-  }, [nativeFull]);
+  }, []);
 
   useEffect(() => {
-    if (!full || nativeFull) return;
+    if (!cssFull) return;
     const root = document.documentElement;
     root.classList.add("sag-full");
     window.scrollTo(0, 0);
-    const onKey = (e) => e.key === "Escape" && setFull(false);
+    const onKey = (e) => e.key === "Escape" && setMode(null);
     window.addEventListener("keydown", onKey);
     return () => {
       root.classList.remove("sag-full");
       window.removeEventListener("keydown", onKey);
     };
-  }, [full, nativeFull]);
+  }, [cssFull]);
 
   // A phone's on-screen keyboard covers the bottom of the screen without
   // shrinking the page. While it is up the frame gets "kb-open", and in CSS
   // fullscreen the frame follows the part of the screen left above it, so iOS
-  // has no reason to pan the page around to show the focused text box.
+  // has no reason to pan the page around to show the focused text box. A frame in
+  // real fullscreen can't be resized, so there the covered part becomes padding.
   const [keyboard, setKeyboard] = useState(false);
   useEffect(() => {
     const vv = window.visualViewport;
     if (!vv || !matchMedia("(hover: none)").matches) return;
     const frame = frameRef.current;
-    const cssFull = full && !nativeFull;
     const sync = () => {
-      setKeyboard(vv.height < window.innerHeight * 0.8);
+      const open = vv.height < window.innerHeight * 0.8;
+      setKeyboard(open);
+      frame?.style.setProperty("--kb", open && mode === "native" ? `${window.innerHeight - vv.height}px` : "0px");
       if (!cssFull || !frame) return;
       frame.style.top = `${vv.offsetTop}px`;
       frame.style.height = `${vv.height}px`;
@@ -88,16 +92,19 @@ export default function GameFrame({ game }) {
       vv.removeEventListener("scroll", sync);
       if (frame) frame.style.top = frame.style.height = "";
     };
-  }, [full, nativeFull]);
+  }, [mode, cssFull]);
 
-  const toggleFullscreen = () => {
-    if (!nativeFull) return setFull((f) => !f);
-    if (document.fullscreenElement) document.exitFullscreen();
-    else frameRef.current?.requestFullscreen?.().catch(() => setFull(true));
+  const toggleFullscreen = (e) => {
+    // After a click the button would keep the focus, and Space (launch, drop, flap) would press it again
+    if (e.detail) e.currentTarget.blur();
+    if (cssFull) setMode(null);
+    else if (document.fullscreenElement) document.exitFullscreen();
+    else if (!document.fullscreenEnabled) setMode("css");
+    else frameRef.current?.requestFullscreen?.().catch(() => setMode("css"));
   };
 
   return (
-    <section className={`frame${full && !document.fullscreenElement ? " is-full" : ""}${keyboard ? " kb-open" : ""}`} ref={frameRef} aria-label={game.title}>
+    <section className={`frame${full ? " full" : ""}${cssFull ? " is-full" : ""}${keyboard ? " kb-open" : ""}`} ref={frameRef} aria-label={game.title}>
       <div className="frame-bar">
         <h1>
           <GameIcon game={game} size={full ? 26 : 36} /> {game.title}

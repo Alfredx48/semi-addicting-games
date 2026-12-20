@@ -54,3 +54,8 @@
   .sn-pad-btn.right { grid-area: right; }
 }
 @media (prefers-reduced-motion: reduce) { .sn-pop { animation-duration: 0.01s; } }
+
+.frame.full .sn-board { width: min(100cqw, 100cqh); max-width: none; }
+.frame.full .sn-pop { font-size: clamp(0.8rem, 3cqmin, 1.8rem); }
+.frame.full .sn-pad { flex: none; }
+@container stage (max-height: 480px) { .frame.full .sn-overlay { gap: 6px; } }

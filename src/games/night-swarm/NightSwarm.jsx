@@ -33,6 +33,10 @@ import {
 import "./night-swarm.css";
 
 const VIEW_UNITS = 230; // world units across the screen's shorter side
+// In fullscreen the shorter side shows up to this many, so a big screen shows more of
+// the field rather than only bigger monsters. Small screens stay at VIEW_UNITS.
+const FULL_VIEW_UNITS = 320;
+const FULL_PX_PER_UNIT = 2.6;
 const STICK = 42; // pixels of drag for full speed
 const RESTART_DELAY_MS = 800;
 // The shortest gap between two of the same sound, so a big fight doesn't become noise
@@ -274,8 +278,22 @@ function drawItem(ctx, kind, x, y, t, k = 1, glow = true) {
   ctx.restore();
 }
 
-function draw(ctx, w, h, run, stick, now) {
-  const scale = Math.min(w, h) / VIEW_UNITS;
+// Half the field the windowed board shows, by the same rule as its shape in the CSS.
+// The fight runs on this in fullscreen, so a bigger screen isn't a different game.
+function windowedView() {
+  const tall = window.matchMedia("(max-width: 600px)").matches; // 4:5, otherwise 16:10
+  const half = VIEW_UNITS / 2;
+  return tall ? { hw: half, hh: half * 1.25 } : { hw: half * 1.6, hh: half };
+}
+
+// Pixels per world unit
+function scaleFor(w, h, full) {
+  const side = Math.min(w, h);
+  return side / (full ? Math.min(FULL_VIEW_UNITS, Math.max(VIEW_UNITS, side / FULL_PX_PER_UNIT)) : VIEW_UNITS);
+}
+
+// `top` is how much of the canvas the score row covers, in pixels (0 in a window)
+function draw(ctx, w, h, scale, run, stick, now, top = 0) {
   const hw = w / 2 / scale;
   const hh = h / 2 / scale;
   const t = now / 1000;
@@ -461,13 +479,14 @@ function draw(ctx, w, h, run, stick, now) {
     const bw = Math.min(w - 24, 420);
     const bx = (w - bw) / 2;
     ctx.fillStyle = "rgb(0 0 0 / 0.6)";
-    ctx.fillRect(bx, 16, bw, 10);
+    const by = Math.max(16, top + 6);
+    ctx.fillRect(bx, by, bw, 10);
     ctx.fillStyle = "#ff4f6d";
-    ctx.fillRect(bx, 16, bw * Math.max(0, run.boss.hp / run.boss.maxHp), 10);
+    ctx.fillRect(bx, by, bw * Math.max(0, run.boss.hp / run.boss.maxHp), 10);
     ctx.font = "700 12px Sono, system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.fillStyle = "#fff";
-    ctx.fillText(run.boss.name, w / 2, 42);
+    ctx.fillText(run.boss.name, w / 2, by + 26);
   }
   // The swarm frozen by an Hourglass, and a Flare's white flash
   if (run.frozen > 0) {
@@ -487,7 +506,8 @@ function draw(ctx, w, h, run, stick, now) {
     const dy = (it.y - p.y) * scale;
     if (Math.abs(dx) < w / 2 - 10 && Math.abs(dy) < h / 2 - 10) continue;
     const a = Math.atan2(dy, dx);
-    const k = Math.min((w / 2 - 34) / Math.abs(Math.cos(a) || 1e-6), (h / 2 - 34) / Math.abs(Math.sin(a) || 1e-6));
+    const roomY = h / 2 - 34 - (dy < 0 ? top : 0); // upward, stay clear of the score row
+    const k = Math.min((w / 2 - 34) / Math.abs(Math.cos(a) || 1e-6), roomY / Math.abs(Math.sin(a) || 1e-6));
     const ax = w / 2 + Math.cos(a) * k;
     const ay = h / 2 + Math.sin(a) * k;
     const bob = 1 + Math.sin(t * 6) * 0.08;
@@ -581,6 +601,8 @@ function offerInfo(offer) {
 export default function NightSwarm({ onScore }) {
   const canvasRef = useRef(null);
   const boardRef = useRef(null);
+  const topRef = useRef(null); // Pause and the scores: over the field in fullscreen
+  const loadoutRef = useRef(null);
   const firstCard = useRef(null);
   const [shopOpen, setShopOpen] = useState(false); // the lamplighter's shop, over the field
   const [bank, setBank] = useState(() => ({ coins: 0, perks: {}, ...load("swarm-bank", {}) }));
@@ -759,8 +781,15 @@ export default function NightSwarm({ onScore }) {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const { ctx, w, h } = fitCanvas(canvas);
-    const scale = Math.min(w, h) / VIEW_UNITS;
-    run.view = { hw: w / 2 / scale, hh: h / 2 / scale };
+    const full = !!canvas.closest(".frame.full");
+    const scale = scaleFor(w, h, full);
+    const shown = { hw: w / 2 / scale, hh: h / 2 / scale };
+    run.view = full ? windowedView() : shown;
+    run.sight = full ? shown : null;
+    // In fullscreen the menus keep clear of the score row and the loadout
+    const top = full ? topRef.current.offsetHeight : 0;
+    boardRef.current.style.setProperty("--ns-top", `${top}px`);
+    boardRef.current.style.setProperty("--ns-bottom", `${full ? loadoutRef.current.offsetHeight : 0}px`);
 
     if (phase === "playing" && !run.offers) {
       let mx = 0;
@@ -805,7 +834,7 @@ export default function NightSwarm({ onScore }) {
         finish(run);
       }
     }
-    draw(ctx, w, h, run, stick.current, phase === "playing" && !run.offers ? now : 0);
+    draw(ctx, w, h, scale, run, stick.current, phase === "playing" && !run.offers ? now : 0, top);
   });
 
   // Put focus on the first card so keyboard and screen-reader players land on the choice
@@ -816,7 +845,8 @@ export default function NightSwarm({ onScore }) {
   const left = RUN_LENGTH - hud.time;
 
   return (
-    <div className="ns">
+    <div className={`ns${offers ? " choosing" : ""}`}>
+      <div className="fs-side ns-top" ref={topRef}>
       <div className="game-row">
         <button
           className="btn small"
@@ -834,6 +864,7 @@ export default function NightSwarm({ onScore }) {
         <div><span>Kills</span>{hud.kills}</div>
         <div className="ns-coins"><span>Coins</span>{phase === "playing" || phase === "paused" ? hud.coins : bank.coins}</div>
         <div><span>Best</span>{formatClock(best)}</div>
+      </div>
       </div>
 
       <div className="ns-board" ref={boardRef} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
@@ -879,7 +910,7 @@ export default function NightSwarm({ onScore }) {
         )}
 
         {phase !== "playing" && shopOpen && phase !== "paused" && (
-          <div className="ns-overlay ns-shop-over">
+          <div className="ns-overlay ns-shop-over fs-grow">
     <section className="ns-shop" aria-label="The lamplighter's shop">
       <h3>
         The lamplighter's shop <span>{bank.coins} coins</span>
@@ -927,7 +958,7 @@ export default function NightSwarm({ onScore }) {
           </div>
         )}
         {phase !== "playing" && !(shopOpen && phase !== "paused") && (
-          <div className="ns-overlay">
+          <div className="ns-overlay fs-grow">
             {phase === "over" && result ? (
               <>
                 <p className={`banner${result.dawn ? "" : " lose"}`}>{result.dawn ? "Dawn! You made it" : "The swarm got you"}</p>
@@ -964,8 +995,9 @@ export default function NightSwarm({ onScore }) {
         )}
       </div>
 
-      <Loadout loadout={loadout} />
-
+      <div className="fs-side ns-bottom" ref={loadoutRef}>
+        <Loadout loadout={loadout} />
+      </div>
     </div>
   );
 }

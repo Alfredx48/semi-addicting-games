@@ -1,5 +1,6 @@
 .hm { display: grid; gap: 12px; justify-items: center; min-width: 0; }
-.hm > * { max-width: 100%; }
+.hm > *, .hm > .fs-top > *, .hm > .fs-fit > *, .hm-play > * { max-width: 100%; }
+.hm-play { display: contents; }
 .hm select.btn { appearance: auto; }
 .hm-figure { width: min(220px, 60vw); height: auto; }
 .hm-figure line, .hm-figure circle { stroke-width: 5; stroke-linecap: round; fill: none; }
@@ -22,3 +23,29 @@
 .hm-key.hit { background: color-mix(in srgb, var(--good) 35%, var(--panel)); }
 .hm-key.miss { opacity: 0.35; }
 .hm-key:disabled { cursor: default; }
+
+/* Fullscreen: the figure takes the spare height, or half the width on a wide screen */
+.frame.full .hm-figure { width: 100cqw; height: 100cqh; }
+.frame.full .fs-top .hud { margin: 0 !important; }
+.frame.full .hm-play { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; flex: none; width: 100%; min-height: 0; }
+.frame.full .hm-play .banner { margin: 0 0 8px; }
+@container stage (min-aspect-ratio: 1/1) {
+  .frame.full .frame-stage > .hm { display: grid; grid-template: "top top" auto "fig play" minmax(0, 1fr) / minmax(0, 2fr) minmax(0, 3fr); }
+  .frame.full .hm > .fs-top { grid-area: top; }
+  .frame.full .hm > .fs-fit { grid-area: fig; height: 100%; }
+  .frame.full .hm > .hm-play { grid-area: play; }
+}
+@container stage (min-width: 1100px) and (min-height: 700px) {
+  .frame.full .hm-play { gap: 5cqh; }
+  .frame.full .hm-slot { width: min(5cqw, 88px); height: min(8cqh, 100px); font-size: min(6cqh, 4.4rem); border-bottom-width: 6px; }
+  .frame.full .hm-keys { max-width: none; gap: 12px; }
+  .frame.full .hm-row { gap: 10px; }
+  .frame.full .hm-key { max-width: 100px; min-height: min(9cqh, 110px); font-size: min(3.6cqh, 2.6rem); border-radius: 12px; }
+  .frame.full .hm-play .banner { font-size: 2.6rem; }
+}
+@container stage (max-height: 480px) {
+  .frame.full .hm-play { gap: 6px; }
+  .frame.full .hm-slot { height: 36px; }
+  .frame.full .hm-key { min-height: 38px; }
+  .frame.full .hm-play .banner { margin: 0 0 4px; font-size: 1.1rem; }
+}

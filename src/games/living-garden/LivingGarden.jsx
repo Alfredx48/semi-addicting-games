@@ -278,7 +278,8 @@ export default function LivingGarden() {
   const b = boardRef.current;
 
   return (
-    <div className="lg">
+    <div className="lg fs-stack">
+      <div className="fs-side">
       <div className="game-row">
         <button className="btn primary" aria-pressed={running} onClick={() => setRunning((r) => !r)} disabled={!stats.alive && !running}>
           {running ? "Pause" : "Grow"}
@@ -315,7 +316,10 @@ export default function LivingGarden() {
         </label>
       </div>
 
-      <div className="lg-board">
+      </div>
+
+      <div className="fs-fit">
+      <div className="lg-board" style={{ "--shape": b.cols / b.rows }}>
         <canvas
           ref={canvasRef}
           tabIndex={0}
@@ -332,12 +336,16 @@ export default function LivingGarden() {
         />
       </div>
 
+      </div>
+
+      <div className="fs-side">
       <div className="lg-readout" aria-live="polite">
         <div><span>Generation</span>{stats.gen}</div>
         <div><span>Alive</span>{stats.alive}</div>
         <div><span>Peak</span>{stats.peak}</div>
       </div>
       <p className="lg-note" role="status">{stats.note || (running ? "Growing…" : "Paused. Plant cells, then press Grow.")}</p>
+      </div>
     </div>
   );
 }

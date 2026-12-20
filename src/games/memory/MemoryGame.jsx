@@ -449,7 +449,8 @@ export default function MemoryGame({ onScore }) {
   else if (mode !== "daily" && mode !== "time" && levelBest) bestText = `${levelBest.moves} · ${formatTime(levelBest.time)}`;
 
   return (
-    <div className={`memory-game${mode === "daily" ? " daily" : ""}`}>
+    <div className={`memory-game fs-wide${mode === "daily" ? " daily" : ""}`}>
+      <div className="fs-side">
       <div className="mg-toolbar">
         <Segmented label="Mode" options={MODE_OPTIONS} value={mode} onChange={changeMode} />
         {mode !== "daily" ? (
@@ -542,6 +543,9 @@ export default function MemoryGame({ onScore }) {
         </div>
       </dl>
 
+      </div>
+
+      <div className="fs-fit">
       <div
         className={`mg-board${status === "lost" ? " locked" : ""}`}
         ref={boardRef}
@@ -636,6 +640,7 @@ export default function MemoryGame({ onScore }) {
             </div>
           </div>
         )}
+      </div>
       </div>
     </div>
   );

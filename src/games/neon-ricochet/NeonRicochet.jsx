@@ -77,13 +77,14 @@ function PilotArt({ ship }) {
 }
 
 // Everything the canvas needs that isn't in the run itself
-function paintBackdrop(fx, sector) {
+function paintBackdrop(fx, sector, scale) {
   fx.backdrop ??= document.createElement("canvas");
   const backdrop = fx.backdrop;
-  backdrop.width = WIDTH;
-  backdrop.height = HEIGHT;
+  backdrop.width = Math.round(WIDTH * scale);
+  backdrop.height = Math.round(HEIGHT * scale);
   const bg = backdrop.getContext("2d");
   if (!bg) return;
+  bg.scale(scale, scale);
   const color = LEVELS[sector - 1].color;
   bg.fillStyle = "#060a18";
   bg.fillRect(0, 0, WIDTH, HEIGHT);
@@ -132,17 +133,22 @@ function paintBackdrop(fx, sector) {
   bg.textAlign = "center";
   bg.fillText(String(sector).padStart(2, "0"), WIDTH / 2, 405);
   fx.backdropSector = sector;
+  fx.backdropScale = scale;
 }
 
 function draw(canvas, run, fx, { lively, paused, easyView }) {
   const ctx = canvas?.getContext("2d");
   if (!ctx) return;
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  if (canvas.width !== WIDTH * dpr) {
-    canvas.width = WIDTH * dpr;
-    canvas.height = HEIGHT * dpr;
+  // A fixed size does for a window; in fullscreen the pixels match the screen, to stay sharp
+  const full = canvas.clientWidth && canvas.closest(".frame.full");
+  const pw = Math.round(full ? canvas.clientWidth * dpr : WIDTH * dpr);
+  const ph = Math.round(full ? canvas.clientHeight * dpr : HEIGHT * dpr);
+  if (canvas.width !== pw || canvas.height !== ph) {
+    canvas.width = pw;
+    canvas.height = ph;
   }
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.setTransform(pw / WIDTH, 0, 0, ph / HEIGHT, 0, 0);
   const scaleX = canvas.clientWidth / WIDTH || 1;
   const scaleY = canvas.clientHeight / HEIGHT || 1;
   // Keep labels readable and balls round when the arena is squashed on a small screen
@@ -154,12 +160,13 @@ function draw(canvas, run, fx, { lively, paused, easyView }) {
     ctx.fillText(text, 0, 0);
     ctx.restore();
   };
-  if (fx.backdropSector !== run.sector) paintBackdrop(fx, run.sector);
+  const backdropScale = full ? Math.max(1, pw / WIDTH) : 1;
+  if (fx.backdropSector !== run.sector || fx.backdropScale !== backdropScale) paintBackdrop(fx, run.sector, backdropScale);
   ctx.fillStyle = "#060a18";
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
   ctx.save();
   if (lively && fx.shake > 0 && !paused) ctx.translate(Math.sin(run.time * 92) * fx.shake * 13, Math.cos(run.time * 77) * fx.shake * 9);
-  if (fx.backdrop) ctx.drawImage(fx.backdrop, 0, 0);
+  if (fx.backdrop) ctx.drawImage(fx.backdrop, 0, 0, WIDTH, HEIGHT);
   if (lively) {
     ctx.fillStyle = "#cedfff";
     ctx.globalAlpha = 0.3;
@@ -493,6 +500,7 @@ export default function NeonRicochet({ onScore }) {
   const [musicOn, setMusicOn] = useState(false);
   const [easyView, setEasyView] = useState(() => load("ricochet-easy-view", false) === true);
   const [best, setBest] = useState(() => readBest(selectedMode));
+  const [hangarOpen, setHangarOpen] = useState(false); // fullscreen only
   const [announcement, setAnnouncement] = useState(`${SECTORS} sectors. Three bosses. Choose a ship, build your loadout, and restore the signal.`);
 
   // The loop and event handlers read the latest of these without restarting
@@ -854,12 +862,18 @@ export default function NeonRicochet({ onScore }) {
   };
   const stop = (side) => () => (keys.current[side] = false);
 
+  const openHangar = () => {
+    if (run().phase === "playing") pause();
+    setHangarOpen(true);
+  };
+
   const stageDone = (i) => i + 1 < hud.stage || hud.phase === "won";
   const stageNow = (i) => i + 1 === hud.stage && hud.phase !== "won";
 
   return (
     <div className="ricochet" style={{ "--nr-accent": level.color, "--nr-ship": SHIPS[hud.ship].color }}>
-      <div className="nr-console">
+      <div className="nr-console fs-stack">
+        <div className="fs-side nr-status-side">
         <div className="nr-topbar">
           <span className={`nr-status${hud.phase === "playing" && !paused ? " is-active" : ""}`}>
             <i aria-hidden="true" />
@@ -906,6 +920,9 @@ export default function NeonRicochet({ onScore }) {
             <strong>{hud.bossCharging ? "VOLLEY INCOMING" : `${hud.bossHp}/${hud.bossMax} HP`}</strong>
           </div>
         )}
+        </div>
+
+        <div className="fs-fit">
         <div className={`nr-arena${drafting ? " is-drafting" : ""}`}>
           <canvas
             ref={canvasRef}
@@ -922,7 +939,7 @@ export default function NeonRicochet({ onScore }) {
             }}
           />
           {(paused || ["ready", "over", "won"].includes(hud.phase)) && (
-            <div className="nr-overlay">
+            <div className="nr-overlay fs-grow">
               <div className="nr-overlay-card">
                 <p className="nr-kicker">
                   {paused
@@ -951,7 +968,7 @@ export default function NeonRicochet({ onScore }) {
             </div>
           )}
           {drafting && (
-            <div className="nr-overlay nr-draft-overlay">
+            <div className="nr-overlay nr-draft-overlay fs-grow">
               <div className="nr-draft-panel" role="region" aria-label="Choose a permanent upgrade">
                 <div className="nr-draft-heading">
                   <p className="nr-kicker">UPGRADE UPLINK // STAGE {hud.stage}</p>
@@ -982,6 +999,9 @@ export default function NeonRicochet({ onScore }) {
           )}
         </div>
 
+        </div>
+
+        <div className="fs-side">
         <div className="nr-touch" role="group" aria-label="Touch paddle controls">
           <button className="btn nr-control" aria-label="Move paddle left" onPointerDown={(e) => control(e, "left")} onPointerUp={stop("left")} onPointerCancel={stop("left")} onLostPointerCapture={stop("left")}>←</button>
           <div
@@ -1058,6 +1078,7 @@ export default function NeonRicochet({ onScore }) {
             ♫ Music
           </button>
           <SoundToggle />
+          <button type="button" className="btn small fs-only" onClick={openHangar}>Hangar</button>
         </div>
         <details className="nr-settings" onToggle={(event) => event.currentTarget.open && run().phase === "playing" && pause()}>
           <summary>Play settings</summary>
@@ -1070,7 +1091,11 @@ export default function NeonRicochet({ onScore }) {
           </div>
         </details>
         <p className="nr-announcement" role="status" aria-live="polite">{announcement}</p>
+        </div>
       </div>
+
+      {/* In fullscreen these open over the arena */}
+      <div className={`fs-more${hangarOpen ? " open" : ""}`}>
 
       <section className="nr-hangar" aria-labelledby="nr-hangar-title">
         <div className="nr-hangar-header">
@@ -1145,6 +1170,8 @@ export default function NeonRicochet({ onScore }) {
             ))}
           </ol>
         </details>
+      </div>
+      <button type="button" className="btn primary fs-only" onClick={() => setHangarOpen(false)}>Back to the arena</button>
       </div>
     </div>
   );

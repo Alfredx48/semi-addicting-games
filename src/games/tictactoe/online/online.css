@@ -59,3 +59,20 @@
 .ttto-move-log li > span:last-child { color: var(--muted); }
 .ttto-move-log li.latest { background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .ttto-move-log p { margin: 4px 0; color: var(--muted); font-size: 0.85rem; }
+
+.frame.full .ttto { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1 1 0; width: 100%; min-height: 0; }
+/* In a game the friend, the board and the buttons come first */
+.frame.full .ttto.fs-wide > .ttto-privacy, .frame.full .ttto-reaction-heading { display: none; }
+.frame.full .ttto-reactions { padding: 8px; }
+.frame.full .ttto-reaction-status { margin-top: 4px; }
+.frame.full .ttto-move-log ol { max-height: 22cqh; overflow-y: auto; }
+@container stage (max-width: 600px) {
+  .frame.full .ttto-reaction-buttons .btn { min-height: 34px; padding: 2px 8px; }
+  .frame.full .ttto-reaction-bubbles { display: none; }
+}
+@container stage (max-height: 480px) {
+  .frame.full .ttto-panel { padding: 10px 18px; gap: 6px; }
+  .frame.full .ttto-code { margin: 0; font-size: 1.6rem; }
+  .frame.full .ttto-reaction-status, .frame.full .ttto-reaction-bubbles { display: none; }
+  .frame.full .ttto-move-log { padding: 2px 10px; }
+}

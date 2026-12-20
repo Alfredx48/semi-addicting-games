@@ -584,6 +584,31 @@
 .mg-drift-note { width: min(34rem, 100%); padding: 0.7rem 1rem; color: var(--text-muted); border: 1px solid #b98348; border-radius: var(--radius); background: #ffa2000c; font-size: 0.8rem; text-align: center; }
 .mg-drift-note strong { color: #ffc371; }
 
-.memory-game > * { max-width: 100%; }
+.memory-game > *, .memory-game > .fs-side > *, .memory-game > .fs-fit > * { max-width: 100%; }
 .mg-note strong { color: var(--mg-orange); }
 .mg-result p { margin: 0.3rem 0; }
+
+/* Fullscreen: cards as big as the rows and columns allow, in the arrangement that suits
+   the shape of the screen */
+.frame.full .memory-game { --side: clamp(190px, 32cqw, 560px); }
+.frame.full .mg-board {
+	--c: var(--cols-narrow); --r: var(--rows-narrow); --gap: clamp(6px, 1.5cqmin, 20px);
+	width: calc(min((100cqw - 4px - (var(--c) - 1) * var(--gap)) / var(--c), (100cqh - 4px - (var(--r) - 1) * var(--gap)) / var(--r)) * var(--c) + (var(--c) - 1) * var(--gap));
+	min-width: 0;
+}
+.frame.full .mg-grid { grid-template-columns: repeat(var(--c), minmax(0, 1fr)); gap: var(--gap); }
+.frame.full .mg-note { margin: 0; text-align: center; }
+@container stage (max-width: 600px) { .frame.full .mg-stats { width: 100%; } }
+@container stage (min-aspect-ratio: 1/1) {
+	.frame.full .fs-fit > .mg-board { --c: var(--cols); --r: var(--rows); }
+}
+@container stage (max-height: 480px) {
+	.frame.full .mg-note:not(:has(strong)) { display: none; }
+	.frame.full .mg-toolbar { gap: 5px; }
+	.frame.full .mg-stats { gap: 5px; }
+	.frame.full .mg-stats div { min-width: 0; padding: 1px 8px; }
+	.frame.full .mg-result { padding: 8px 16px; }
+	.frame.full .mg-result-title { font-size: 1.2rem; }
+	.frame.full .mg-stars { margin: 0; font-size: 1.5rem; }
+	.frame.full .mg-result-actions { margin-top: 6px; }
+}

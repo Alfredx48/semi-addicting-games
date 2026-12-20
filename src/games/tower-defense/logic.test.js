@@ -19,6 +19,7 @@ import {
   START_GOLD,
   START_LIVES,
   stat,
+  turnGame,
   TOWERS,
   update,
   upgrade,
@@ -345,5 +346,37 @@ describe("the workshop", () => {
     expect(starsFor(game)).toBe(WAVES + 10);
     game.lives = game.startLives;
     expect(starsFor(game)).toBe(WAVES + 15);
+  });
+});
+
+describe("turning the map for a rotated screen", () => {
+  const play = (turnAt) => {
+    const game = newGame();
+    build(game, "dart", 4, 4);
+    build(game, "dart", 6, 5);
+    sendWave(game);
+    for (let i = 0; i < 1500; i++) {
+      if (turnAt.includes(i)) turnGame(game);
+      update(game, 1 / 60);
+    }
+    return game;
+  };
+
+  it("keeps every tower off the road and every enemy on it", () => {
+    const game = play([400]);
+    expect([game.map.cols, game.map.rows]).toEqual([10, 16]);
+    expect(game.towers.map((t) => [t.c, t.r])).toEqual([[4, 4], [5, 6]]);
+    for (const t of game.towers) expect(game.map.road.has(`${t.c},${t.r}`)).toBe(false);
+    for (const e of game.enemies) {
+      const on = pointAt(game.map, e.dist);
+      expect(e.x).toBeCloseTo(on.x);
+      expect(e.y).toBeCloseTo(on.y);
+    }
+  });
+
+  it("doesn't change how the fight goes", () => {
+    const summary = (g) => [g.kills, g.gold, g.lives, g.enemies.map((e) => [e.kind, Math.round(e.hp), e.dist.toFixed(3)])];
+    expect(summary(play([300, 700]))).toEqual(summary(play([])));
+    expect(summary(play([450]))).toEqual(summary(play([])));
   });
 });

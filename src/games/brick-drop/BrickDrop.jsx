@@ -93,8 +93,20 @@ function drawBoard(canvas, s, flashRows) {
 // Small preview of a piece, centred in its box
 function MiniPiece({ type, dim }) {
   const ref = useRef(null);
+  // 80 pixels is plenty in a window; the bigger panels in fullscreen need more to stay sharp
+  const [px, setPx] = useState(80);
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      const w = entry.target.clientWidth;
+      setPx(w > 64 ? Math.round(w * Math.min(window.devicePixelRatio || 1, 2)) : 80);
+    });
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
   useEffect(() => {
     const canvas = ref.current;
+    if (canvas.width !== px) canvas.width = canvas.height = px;
     const ctx = canvas.getContext("2d");
     const size = canvas.width;
     ctx.clearRect(0, 0, size, size);
@@ -108,7 +120,7 @@ function MiniPiece({ type, dim }) {
     const ox = (size - w * cell) / 2 - Math.min(...xs) * cell;
     const oy = (size - h * cell) / 2 - Math.min(...ys) * cell;
     for (const [x, y] of cells) brick(ctx, ox + x * cell, oy + y * cell, cell, COLORS[type], dim ? 0.35 : 1);
-  }, [type, dim]);
+  }, [type, dim, px]);
   return <canvas ref={ref} width="80" height="80" className="bd-mini" aria-label={type ? `${type} piece` : "empty"} />;
 }
 
@@ -362,7 +374,8 @@ export default function BrickDrop({ onScore }) {
   );
 
   return (
-    <div className="bd">
+    <div className="bd fs-wide">
+      <div className="fs-side">
       <div className="game-row">
         <Segmented label="Mode" options={MODES} value={mode} onChange={changeMode} />
         <button
@@ -382,6 +395,9 @@ export default function BrickDrop({ onScore }) {
         <div><span>Best</span>{(best[mode] ?? 0).toLocaleString()}</div>
       </div>
 
+      </div>
+
+      <div className="fs-fit">
       <div className="bd-play">
         <div className="bd-side bd-left">{Hold}</div>
         <div className="bd-well">
@@ -402,7 +418,7 @@ export default function BrickDrop({ onScore }) {
             </div>
           )}
           {phase !== "running" && (
-            <div className="bd-overlay">
+            <div className="bd-overlay fs-grow">
               {phase === "over" ? (
                 <>
                   <p className="banner lose">Game over</p>
@@ -427,6 +443,8 @@ export default function BrickDrop({ onScore }) {
           )}
         </div>
         <div className="bd-side bd-right">{Next}</div>
+      </div>
+
       </div>
 
       <div className="bd-touch" aria-label="Touch controls">

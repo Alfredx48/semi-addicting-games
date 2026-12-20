@@ -15,3 +15,16 @@
 .lg-readout { display: flex; flex-wrap: wrap; gap: 6px 22px; justify-content: center; font-weight: 700; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
 .lg-readout span { color: var(--muted); font-weight: 400; margin-right: 6px; font-size: 0.95rem; }
 .lg-note { margin: 0; color: var(--muted); text-align: center; min-height: 1.4em; }
+
+.frame.full .lg-board { width: min(100cqw, 100cqh * var(--shape)); max-width: none; }
+.frame.full .lg .game-row { max-width: 100%; }
+@container stage (max-height: 480px) {
+  .frame.full .lg { --side: 236px; }
+  .frame.full .lg-note { min-height: 0; line-height: 1.25; }
+  .frame.full .lg-select { font-size: 0.8rem; max-width: 100%; }
+  .frame.full .lg-select select { min-width: 0; min-height: 30px; }
+  .frame.full .lg .segmented button { padding: 3px 7px; font-size: 0.74rem; }
+  .frame.full .lg-check, .frame.full .lg-note { font-size: 0.78rem; }
+  .frame.full .lg-readout { gap: 2px 12px; font-size: 0.9rem; }
+  .frame.full .lg-readout span { font-size: 0.78rem; }
+}

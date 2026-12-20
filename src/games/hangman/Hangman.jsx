@@ -87,6 +87,7 @@ export default function Hangman({ onScore }) {
 
   return (
     <div className="hm">
+      <div className="fs-top">
       <div className="game-row">
         <button className="btn small" aria-pressed={mode === "free"} onClick={() => switchMode("free")}>Free play</button>
         <button className="btn small" aria-pressed={mode === "daily"} onClick={() => switchMode("daily")}>Daily word</button>
@@ -112,7 +113,13 @@ export default function Hangman({ onScore }) {
         <div><span>Wrong </span>{wrong.length}/{MAX_WRONG}</div>
       </div>
 
-      <Figure wrong={wrong.length} />
+      </div>
+
+      <div className="fs-fit">
+        <Figure wrong={wrong.length} />
+      </div>
+
+      <div className="hm-play">
 
       {dailyDone ? (
         <p className={`banner ${daily.result}`}>
@@ -160,6 +167,7 @@ export default function Hangman({ onScore }) {
           </div>
         </>
       )}
+      </div>
     </div>
   );
 }

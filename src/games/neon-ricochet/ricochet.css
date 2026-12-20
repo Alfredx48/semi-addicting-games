@@ -151,3 +151,60 @@
   .nr-stage span:not(.nr-sector-number):not(.nr-brick-count) { font-size: 0.78rem; }
 }
 @media (prefers-reduced-motion: reduce) { .nr-draft-choice:hover { transform: none; } }
+
+/* Fullscreen: the arena as big as fits, with the readouts and controls around it */
+.frame.full .frame-stage:has(> .ricochet) { padding: 0; background: var(--nr-bg, #070b1a); }
+.frame.full .ricochet { gap: 0; }
+.frame.full .nr-console { display: flex; flex-direction: column; flex: 1 1 0; width: 100%; min-height: 0; box-sizing: border-box; gap: 8px; padding: 10px; border: 0; border-radius: 0; box-shadow: none; }
+.frame.full .nr-console > .fs-side { align-items: stretch; width: 100%; }
+.frame.full .nr-arena { --shape: calc(800 / 520); width: min(100cqw, 100cqh * var(--shape)); }
+@media (max-width: 560px) { .frame.full .nr-arena { --shape: calc(800 / 600); } }
+.frame.full .nr-announcement { display: none; }
+@container stage (min-aspect-ratio: 1/1) {
+  .frame.full .nr-console { --side: clamp(180px, 19cqw, 460px); }
+  .frame.full .nr-hud { grid-template-columns: 1fr 1fr; }
+  .frame.full .nr-reactor-row { flex-direction: column; }
+  .frame.full .nr-boss-strip { grid-template-columns: 1fr auto; }
+  .frame.full .nr-boss-health { grid-column: 1 / -1; grid-row: 2; }
+}
+/* A phone on its side: readouts on one side, controls on the other */
+@container stage (max-height: 480px) {
+  .frame.full .frame-stage .nr-console { grid-template: "a fit b" minmax(0, 1fr) / 165px minmax(0, 1fr) 165px; padding: 6px 8px; }
+  .frame.full .nr-console > .fs-side, .frame.full .nr-console > .fs-fit ~ .fs-side { align-self: center; gap: 6px; }
+  .frame.full .nr-topbar-ship, .frame.full .nr-loadout-empty, .frame.full .nr-loadout-label, .frame.full .nr-settings,
+  .frame.full .nr-reactor small, .frame.full .nr-control, .frame.full .nr-console kbd { display: none; }
+  .frame.full .nr-hud { gap: 5px; }
+  .frame.full .nr-hud div { padding: 4px 7px; }
+  .frame.full .nr-hud dt { font-size: 0.58rem; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .frame.full .nr-hud dd { font-size: 0.95rem; }
+  .frame.full .nr-hud dd small { display: none; }
+  .frame.full .nr-stage { flex-wrap: wrap; gap: 2px 8px; font-size: 0.82rem; }
+  .frame.full .nr-stage span { font-size: 0.7rem; }
+  .frame.full .nr-sector-number { font-size: 1.2rem !important; }
+  .frame.full .nr-touch { grid-template-columns: 1fr; }
+  .frame.full .nr-steering-pad { min-height: 64px; }
+  .frame.full .nr-reactor { padding: 4px 8px; }
+  .frame.full .nr-loadout { min-height: 0; gap: 3px; }
+  .frame.full .nr-power-chip { padding: 1px 6px; gap: 3px; font-size: 0.66rem; }
+  .frame.full .nr-toolbar { gap: 5px; }
+  .frame.full .nr-draft-panel { gap: 5px; }
+  .frame.full .nr-draft-heading p:last-child { display: none; }
+  .frame.full .nr-draft-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .frame.full .nr-draft-choice { padding: 6px; }
+  .frame.full .nr-draft-copy span { font-size: 0.72rem; }
+}
+@container stage (max-width: 600px) {
+  .frame.full .nr-settings, .frame.full .nr-loadout-empty { display: none; }
+  .frame.full .nr-hud { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+  .frame.full .nr-hud div { padding: 4px 6px; }
+  .frame.full .nr-hud dt { font-size: 0.58rem; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .frame.full .nr-hud dd { font-size: 1rem; }
+  .frame.full .nr-hud dd small { display: none; }
+  .frame.full .nr-reactor-row { flex-direction: row; }
+  /* all three cards in view */
+  .frame.full .nr-draft-overlay { padding: 8px; }
+  .frame.full .nr-draft-panel { gap: 6px; }
+  .frame.full .nr-draft-heading p { display: none; }
+  .frame.full .nr-draft-heading h2 { margin: 0; }
+  .frame.full .nr-draft-choice { padding: 6px 10px; }
+}

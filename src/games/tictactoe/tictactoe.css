@@ -1,6 +1,6 @@
 /* Adapted from the portfolio's TicTacToe styles, on this site's tokens. */
 .ttt { display: grid; gap: 12px; justify-items: center; text-align: center; min-width: 0; }
-.ttt > * { max-width: 100%; }
+.ttt > *, .ttt > .fs-side > *, .ttt > .fs-fit > * { max-width: 100%; }
 .ttt-settings { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 
 /* Wide screens: the less-used settings sit in the same row as the rest */
@@ -106,4 +106,27 @@
   .ttt-more { display: none; }
   .ttt-more.open { display: flex; flex-direction: column; align-items: center; gap: 8px; flex-basis: 100%; }
   .segmented button { padding: 6px 10px; }
+}
+
+.frame.full .ttt-board-wrap { width: min(100cqw, 100cqh); }
+.frame.full .ttt-board { --ttt-gap: calc(min(8cqmin, 60px) / var(--ttt-n, 3)); }
+.frame.full .ttt-cell { border-radius: calc(min(8cqmin, 70px) / var(--ttt-n, 3)); }
+.frame.full .ttt-cell[class*="hint-"]::after { font-size: clamp(1.4rem, 8cqmin, 5rem); }
+.frame.full .ttt-note:empty { display: none; }
+@container stage (min-aspect-ratio: 1/1) { .frame.full .ttt { --side: clamp(170px, 22cqw, 480px); } }
+@container stage (max-height: 480px) {
+  .frame.full .ttt > .fs-side { gap: 3px; }
+  .frame.full .ttt-settings { gap: 4px; }
+  .frame.full .ttt-scoreboard { gap: 4px; }
+  .frame.full .ttt-score { padding: 0 4px; }
+  .frame.full .ttt-status { min-height: 0; font-size: 1rem; }
+  .frame.full .ttt-rule-note { font-size: 0.72rem; line-height: 1.25; }
+}
+@container stage (max-height: 480px) {
+  .frame.full .ttt { --side: 270px; }
+  .frame.full .ttt > .fs-fit ~ .fs-side { width: 170px; }
+  .frame.full .ttt .segmented button { padding: 3px 6px; font-size: 0.72rem; }
+  .frame.full .ttt-match-tools, .frame.full .ttt-match-tools select { padding-block: 1px; font-size: 0.76rem; }
+  .frame.full .ttt-score-label { font-size: 0.62rem; }
+  .frame.full .ttt-score-value { font-size: 1rem; line-height: 1.2; }
 }

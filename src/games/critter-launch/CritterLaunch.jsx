@@ -467,7 +467,8 @@ export default function CritterLaunch({ onScore }) {
   const goalShare = Math.min(1, (phase === "done" && result ? result.d : live.d) / GOAL);
 
   return (
-    <div className="cl">
+    <div className={`cl ${phase}`}>
+      <div className="fs-top">
       <div className="game-row">
         <button
           className="btn small"
@@ -495,6 +496,7 @@ export default function CritterLaunch({ onScore }) {
           <span>Cash</span>${save.cash.toLocaleString()}
         </div>
       </div>
+      </div>
       <div className="cl-goal" aria-label={`${Math.round(goalShare * 100)}% of the way to the Giant Carrot`}>
         <div style={{ width: `${Math.min(1, save.best / GOAL) * 100}%` }} className="best" />
         <div style={{ width: `${goalShare * 100}%` }} />
@@ -514,7 +516,7 @@ export default function CritterLaunch({ onScore }) {
           </p>
         )}
         {phase === "paused" && (
-          <div className="cl-overlay">
+          <div className="cl-overlay fs-grow">
             <p className="banner">Paused</p>
             <button className="btn primary" onClick={() => setPhase("flying")}>
               Resume
@@ -522,7 +524,7 @@ export default function CritterLaunch({ onScore }) {
           </div>
         )}
         {phase === "done" && result && (
-          <div className="cl-overlay cl-result">
+          <div className="cl-overlay cl-result fs-grow">
             <p className="banner">{result.firstGoal ? "The Giant Carrot!" : `${result.d.toLocaleString()} m`}</p>
             {result.firstGoal && (
               <p className="cl-sub">You flew {result.d.toLocaleString()} m and reached it. Keep going for distance.</p>

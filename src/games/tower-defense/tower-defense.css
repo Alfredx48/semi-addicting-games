@@ -117,3 +117,49 @@
 @media (max-width: 600px) {
   .tdl-board.tall canvas { width: min(100%, calc((100dvh - 250px) * 0.625)); margin-inline: auto; }
 }
+
+.frame.full .tdl { --side: clamp(230px, 20cqw, 480px); }
+.frame.full .tdl-board { width: min(100cqw, 100cqh * var(--shape)); max-width: none; }
+.frame.full .tdl-board.tall canvas { width: 100%; }
+.frame.full .tdl-dock { position: static; padding: 0; box-shadow: none; background: none; }
+.frame.full .tdl > .fs-fit ~ .fs-side { width: 100%; }
+@container stage (min-aspect-ratio: 1/1) {
+  .frame.full .tdl-picker, .frame.full .tdl-armory { grid-template-columns: minmax(0, 1fr); }
+  .frame.full .tdl-armory-title { text-align: center; }
+  .frame.full .tdl-specs { grid-template-columns: minmax(0, 1fr); }
+}
+@container stage (max-width: 600px) {
+  .frame.full .tdl-help, .frame.full .tdl-shop-sub { display: none; }
+  .frame.full .tdl-shop { padding: 8px 10px; }
+}
+/* A phone on its side: two to a row, with the armory folded behind its button */
+@container stage (max-height: 480px) {
+  .frame.full .tdl { --side: 268px; }
+  .frame.full .tdl-hud { gap: 2px 12px; font-size: 0.9rem; }
+  .frame.full .tdl-hud span { margin-right: 4px; font-size: 0.8rem; }
+  .frame.full .tdl-help, .frame.full .tdl-armory:not(.open), .frame.full .tdl-armory-title, .frame.full .tdl-panel > svg, .frame.full .tdl-specs p { display: none; }
+  .frame.full .tdl-warn { font-size: 0.72rem; }
+  .frame.full .tdl-picker { grid-template-columns: 1fr 1fr; gap: 5px; }
+  .frame.full .tdl-arm-toggle { display: flex; justify-content: center; }
+  .frame.full .tdl-pick { gap: 6px; padding: 4px 8px; }
+  .frame.full .tdl-pick em, .frame.full .tdl-pick kbd, .frame.full .tdl-arm svg { display: none; }
+  .frame.full .tdl-pick strong, .frame.full .tdl-arm strong { font-size: 0.78rem; }
+  .frame.full .tdl-armory { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .frame.full .tdl-arm { grid-template-columns: 1fr; padding: 2px 5px; }
+  .frame.full .tdl-arm em { font-size: 0.7rem; }
+  .frame.full .tdl-panel { gap: 5px; max-height: none; padding: 5px 8px; }
+  .frame.full .tdl-info { flex-basis: 100%; }
+  .frame.full .tdl-info strong { font-size: 0.82rem; }
+  .frame.full .tdl-info span { font-size: 0.7rem; }
+  .frame.full .tdl-specs { grid-template-columns: 1fr 1fr; gap: 5px; }
+  .frame.full .tdl-spec { padding: 3px 6px; }
+  .frame.full .tdl-spec strong { font-size: 0.74rem; }
+  .frame.full .tdl-spec em { font-size: 0.66rem; line-height: 1.2; }
+  .frame.full .tdl-overlay { gap: 6px; padding: 8px; }
+  .frame.full .tdl-overlay .banner { margin: 0; font-size: 1.3rem; }
+  .frame.full .tdl-shop { padding: 6px 10px; }
+  .frame.full .tdl-shop-sub { display: none; }
+  .frame.full .tdl-shop-over .tdl-perks { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .frame.full .tdl-perk { padding: 4px 6px; }
+  .frame.full .tdl-perk em { font-size: 0.68rem; }
+}

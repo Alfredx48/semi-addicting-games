@@ -399,7 +399,8 @@ export default function Snake({ onScore }) {
   const active = Object.entries(hud.effects).filter(([, v]) => v > 0);
 
   return (
-    <div className="sn">
+    <div className="sn fs-wide">
+      <div className="fs-side">
       <div className="game-row">
         <Segmented label="Mode" options={MODES} value={mode} onChange={changeMode} disabled={phase === "running"} />
         <button
@@ -427,6 +428,9 @@ export default function Snake({ onScore }) {
         ))}
       </div>
 
+      </div>
+
+      <div className="fs-fit">
       <div className="sn-board">
         <canvas ref={canvasRef} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} aria-label="Snake board" />
         {popups.map((p) => (
@@ -439,7 +443,7 @@ export default function Snake({ onScore }) {
           </span>
         ))}
         {phase !== "running" && (
-          <div className="sn-overlay">
+          <div className="sn-overlay fs-grow">
             <p className={`banner${phase === "over" ? " lose" : ""}`}>
               {phase === "over" ? `Game over · ${g.score}` : phase === "paused" ? "Paused" : "Neon Snake"}
             </p>
@@ -457,6 +461,8 @@ export default function Snake({ onScore }) {
             )}
           </div>
         )}
+      </div>
+
       </div>
 
       <div className="sn-pad" aria-label="Direction pad">

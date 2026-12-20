@@ -557,3 +557,64 @@ describe("recommended pick", () => {
     }
   });
 });
+
+describe("a field that shows more than the rules' view (fullscreen)", () => {
+  const view = { hw: 180, hh: 112.5 };
+  const onScreen = (run, sight, e) =>
+    Math.abs(e.x - run.player.x) < sight.hw + e.r && Math.abs(e.y - run.player.y) < sight.hh + e.r;
+
+  // Runs for a while and returns every enemy that appeared, or was moved, inside the screen
+  const popIns = (sight, seconds) => {
+    const run = newRun({ seed: 5, view });
+    run.sight = sight;
+    const last = new Map();
+    const seen = [];
+    let spawned = 0;
+    for (let t = 0; t < seconds; t += 1 / 60) {
+      run.player.hp = 1e9;
+      if (run.offers) choose(run, 0);
+      update(run, 1 / 60, { x: 1, y: 0 });
+      for (const e of run.enemies) {
+        const was = last.get(e);
+        if (!was) spawned++;
+        const jumped = was && Math.hypot(e.x - was.x, e.y - was.y) > 60;
+        if ((!was || jumped) && onScreen(run, sight, e)) seen.push(e.kind);
+        last.set(e, { x: e.x, y: e.y });
+      }
+    }
+    return { seen, spawned };
+  };
+
+  it.each([
+    ["a wide desktop", { hw: 299, hh: 160 }],
+    ["a phone on its side", { hw: 273, hh: 112.5 }],
+    ["a phone upright", { hw: 112.5, hh: 228 }],
+  ])("never drops an enemy in on screen: %s", (_, sight) => {
+    const { seen, spawned } = popIns(sight, 200);
+    expect(spawned).toBeGreaterThan(100);
+    expect(seen).toEqual([]);
+  });
+
+  it("brings them in to the usual distance quickly, where the fight is the same", () => {
+    const run = newRun({ seed: 5, view });
+    run.sight = { hw: 299, hh: 160 };
+    const ring = Math.hypot(view.hw, view.hh) + 16;
+    while (!run.enemies.length) update(run, 1 / 60, still);
+    const e = run.enemies[0];
+    step(run, 1);
+    expect(e.hp <= 0 || Math.hypot(e.x - run.player.x, e.y - run.player.y) <= ring + 1).toBe(true);
+  });
+
+  it("changes nothing when the screen shows only the view", () => {
+    const play = (sight) => {
+      const run = newRun({ seed: 9, view });
+      run.sight = sight;
+      for (let t = 0; t < 40; t += 1 / 60) {
+        if (run.offers) choose(run, 0);
+        update(run, 1 / 60, still);
+      }
+      return { kills: run.kills, hp: run.player.hp, enemies: run.enemies.map((e) => [e.kind, e.x, e.y]) };
+    };
+    expect(play({ hw: 100, hh: 60 })).toEqual(play(null));
+  });
+});

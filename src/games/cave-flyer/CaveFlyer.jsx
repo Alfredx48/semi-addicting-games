@@ -15,8 +15,20 @@ const MODES = [
 ];
 const RESTART_DELAY_MS = 600; // so a held button at the moment of the crash doesn't restart at once
 
-function draw(ctx, w, h, run, fx, now) {
-  const s = w / VIEW_W;
+// Where the cave goes on the canvas. In a window the canvas is the cave's own shape.
+// In fullscreen it can be any shape, and the view ahead of the flyer always ends at
+// VIEW_W, so a wide screen gives no earlier warning: the extra width shows the cave
+// behind, and extra height shows more rock.
+const MIN_BEHIND = 14; // the least to show behind the flyer, on a tall screen
+function layout(w, h, full) {
+  if (!full) return { s: w / VIEW_W, ox: 0, oy: 0, u: 1 };
+  const s = Math.min(h / VIEW_H, w / (VIEW_W - FLYER_X + MIN_BEHIND));
+  // u scales the line widths and sparks, which are set in pixels
+  return { s, ox: w - VIEW_W * s, oy: (h - VIEW_H * s) / 2, u: Math.max(1, s / 4.75) };
+}
+
+function draw(ctx, w, h, run, fx, now, full) {
+  const { s, ox, oy, u } = layout(w, h, full);
   // Night-blue cave air
   const sky = ctx.createLinearGradient(0, 0, 0, h);
   sky.addColorStop(0, "#0d1330");
@@ -26,16 +38,21 @@ function draw(ctx, w, h, run, fx, now) {
 
   // Glints in the far rock, scrolling slower than the cave for depth
   ctx.fillStyle = "rgb(140 200 255 / 0.35)";
-  for (let i = 0; i < 40; i++) {
-    const px = ((i * 53.7 - run.distance * 0.3) % VIEW_W + VIEW_W) % VIEW_W;
+  const tiles = full ? Math.ceil(w / s / VIEW_W) : 1; // the pattern repeats across a wide screen
+  for (let i = 0; i < 40 * tiles; i++) {
+    const span = VIEW_W * tiles;
+    const px = ((i * 53.7 - run.distance * 0.3) % span + span) % span;
     const py = (i * 37.3) % VIEW_H;
-    const r = i % 3 === 0 ? 1.2 : 0.7;
-    ctx.fillRect(px * s, py * s, r, r);
+    const r = (i % 3 === 0 ? 1.2 : 0.7) * u;
+    ctx.fillRect(px * s, oy + py * s, r, r);
   }
 
   const x0 = run.distance;
-  const sx = (x) => (x - x0) * s;
-  const visible = run.cols.filter((c) => c.x >= x0 - 8 && c.x <= x0 + VIEW_W + 8);
+  const sx = (x) => ox + (x - x0) * s;
+  const sy = (y) => oy + y * s;
+  const visible = run.cols.filter((c) => c.x >= x0 - 8 - ox / s && c.x <= x0 + VIEW_W + 8);
+  // Before the cave's first column there is nothing to show, so it carries on level
+  if (visible.length && sx(visible[0].x) > 0) visible.unshift({ ...visible[0], x: x0 - 8 - ox / s });
   if (visible.length > 1) {
     const rock = ctx.createLinearGradient(0, 0, 0, h);
     rock.addColorStop(0, "#3a1f6e");
@@ -44,18 +61,18 @@ function draw(ctx, w, h, run, fx, now) {
     for (const edge of ["top", "bottom"]) {
       ctx.beginPath();
       ctx.moveTo(sx(visible[0].x), edge === "top" ? 0 : h);
-      for (const c of visible) ctx.lineTo(sx(c.x), c[edge] * s);
+      for (const c of visible) ctx.lineTo(sx(c.x), sy(c[edge]));
       ctx.lineTo(sx(visible.at(-1).x), edge === "top" ? 0 : h);
       ctx.closePath();
       ctx.fillStyle = rock;
       ctx.fill();
       // A glowing crystal edge
       ctx.beginPath();
-      visible.forEach((c, i) => (i ? ctx.lineTo(sx(c.x), c[edge] * s) : ctx.moveTo(sx(c.x), c[edge] * s)));
+      visible.forEach((c, i) => (i ? ctx.lineTo(sx(c.x), sy(c[edge])) : ctx.moveTo(sx(c.x), sy(c[edge]))));
       ctx.strokeStyle = "#5ef0ff";
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2 * u;
       ctx.shadowColor = "#5ef0ff";
-      ctx.shadowBlur = 10;
+      ctx.shadowBlur = 10 * u;
       ctx.stroke();
       ctx.shadowBlur = 0;
     }
@@ -67,8 +84,8 @@ function draw(ctx, w, h, run, fx, now) {
     const left = sx(spike.x);
     const right = sx(spike.x + spike.w);
     const mid = (left + right) / 2;
-    const base = (spike.from === "top" ? c.top - 2 : c.bottom + 2) * s;
-    const tip = (spike.from === "top" ? c.top + spike.len : c.bottom - spike.len) * s;
+    const base = sy(spike.from === "top" ? c.top - 2 : c.bottom + 2);
+    const tip = sy(spike.from === "top" ? c.top + spike.len : c.bottom - spike.len);
     ctx.beginPath();
     ctx.moveTo(left, base);
     ctx.lineTo(mid, tip);
@@ -76,7 +93,7 @@ function draw(ctx, w, h, run, fx, now) {
     ctx.closePath();
     ctx.fillStyle = "#ff5fa8";
     ctx.shadowColor = "#ff5fa8";
-    ctx.shadowBlur = 12;
+    ctx.shadowBlur = 12 * u;
     ctx.fill();
     ctx.shadowBlur = 0;
   }
@@ -85,7 +102,7 @@ function draw(ctx, w, h, run, fx, now) {
   for (const gem of run.gems) {
     if (gem.taken) continue;
     const gx = sx(gem.x);
-    const gy = gem.y * s;
+    const gy = sy(gem.y);
     const spin = Math.abs(Math.sin(now / 300 + gem.x));
     const r = 2.4 * s;
     ctx.beginPath();
@@ -96,7 +113,7 @@ function draw(ctx, w, h, run, fx, now) {
     ctx.closePath();
     ctx.fillStyle = "#ffe066";
     ctx.shadowColor = "#ffe066";
-    ctx.shadowBlur = 14;
+    ctx.shadowBlur = 14 * u;
     ctx.fill();
     ctx.shadowBlur = 0;
   }
@@ -106,14 +123,14 @@ function draw(ctx, w, h, run, fx, now) {
     const t = i / fx.trail.length;
     ctx.fillStyle = `rgb(255 210 90 / ${t * 0.5})`;
     ctx.beginPath();
-    ctx.arc(sx(p.x), p.y * s, FLYER_R * s * t * 0.7, 0, Math.PI * 2);
+    ctx.arc(sx(p.x), sy(p.y), FLYER_R * s * t * 0.7, 0, Math.PI * 2);
     ctx.fill();
   });
 
   // The flyer: a little glowing firefly, nose tilted with its climb
   if (run.alive) {
-    const px = FLYER_X * s;
-    const py = run.y * s;
+    const px = sx(x0 + FLYER_X);
+    const py = sy(run.y);
     const blink = run.grace > 0 && Math.floor(now / 90) % 2;
     ctx.save();
     ctx.translate(px, py);
@@ -127,7 +144,7 @@ function draw(ctx, w, h, run, fx, now) {
     ctx.fill();
     ctx.fillStyle = "#ffd23f";
     ctx.shadowColor = "#ffd23f";
-    ctx.shadowBlur = 18;
+    ctx.shadowBlur = 18 * u;
     ctx.beginPath();
     ctx.ellipse(0, 0, FLYER_R * 1.25 * s, FLYER_R * 0.85 * s, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -139,7 +156,7 @@ function draw(ctx, w, h, run, fx, now) {
     ctx.restore();
     if (run.shield) {
       ctx.strokeStyle = `rgb(94 240 255 / ${0.55 + Math.sin(now / 150) * 0.25})`;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2 * u;
       ctx.beginPath();
       ctx.arc(px, py, FLYER_R * 2.1 * s, 0, Math.PI * 2);
       ctx.stroke();
@@ -149,7 +166,7 @@ function draw(ctx, w, h, run, fx, now) {
   // Sparks from a crash or a broken shield
   for (const p of fx.sparks) {
     ctx.fillStyle = `hsl(${p.hue} 100% 65% / ${p.life})`;
-    ctx.fillRect(sx(p.x) - 1.5, p.y * s - 1.5, 3, 3);
+    ctx.fillRect(sx(p.x) - 1.5 * u, sy(p.y) - 1.5 * u, 3 * u, 3 * u);
   }
 }
 
@@ -264,7 +281,7 @@ export default function CaveFlyer({ onScore }) {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const { ctx, w, h } = fitCanvas(canvas);
-    draw(ctx, w, h, run, f, now);
+    draw(ctx, w, h, run, f, now, !!canvas.closest(".frame.full"));
   });
 
   const changeMode = (m) => {
@@ -278,6 +295,7 @@ export default function CaveFlyer({ onScore }) {
 
   return (
     <div className="cf">
+      <div className="fs-top">
       <div className="game-row">
         <Segmented label="Mode" options={MODES} value={mode} onChange={changeMode} disabled={phase === "flying"} />
         <button
@@ -304,11 +322,12 @@ export default function CaveFlyer({ onScore }) {
           )}
         </div>
       </div>
+      </div>
 
       <div className="cf-board" ref={boardRef}>
         <canvas ref={canvasRef} aria-label="Cave Flyer" />
         {phase !== "flying" && (
-          <div className="cf-overlay">
+          <div className="cf-overlay fs-grow">
             <p className={`banner${phase === "over" ? " lose" : ""}`}>
               {phase === "over" ? `Crashed at ${hud.metres} m` : phase === "paused" ? "Paused" : mode === "daily" ? "Daily cave" : "Cave Flyer"}
             </p>

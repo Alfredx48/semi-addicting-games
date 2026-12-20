@@ -150,7 +150,7 @@ export default function TypeDefense({ onScore }) {
   const touch = () => matchMedia("(hover: none)").matches;
   // In fullscreen the frame already fills the screen: scrolling inside it would
   // only push the title bar (and its Exit button) out of sight.
-  const inFullscreen = () => !!canvasRef.current?.closest(".frame.is-full, .frame:fullscreen");
+  const inFullscreen = () => !!canvasRef.current?.closest(".frame.full");
 
   const start = () => {
     gameRef.current = newGame();
@@ -292,9 +292,8 @@ export default function TypeDefense({ onScore }) {
   }, []);
 
   // When a phone's keyboard opens, shrink the board so the whole sky stays in view above it.
-  // In fullscreen the frame shrinks to the space above the keyboard (GameFrame does that)
-  // and the board takes what is left below the HUD; otherwise the page scrolls the HUD
-  // to the top and the board fits under it. Measured a frame later, once the frame has moved.
+  // The page scrolls the HUD to the top and the board fits under it. In fullscreen the
+  // frame keeps clear of the keyboard (GameFrame does that) and the CSS fits the board.
   useEffect(() => {
     const vv = window.visualViewport;
     if (!vv || !touch()) return;
@@ -307,14 +306,9 @@ export default function TypeDefense({ onScore }) {
         if (!hud || !board) return;
         const keyboardOpen = vv.height < window.innerHeight * 0.8;
         if (!keyboardOpen) return setFitHeight(null);
-        const frame = board.closest(".frame.is-full, .frame:fullscreen");
-        if (frame) {
-          const above = board.getBoundingClientRect().top - frame.getBoundingClientRect().top;
-          setFitHeight(Math.max(160, vv.height - above - 8));
-        } else {
-          setFitHeight(Math.max(160, vv.height - hud.offsetHeight - 16));
-          hud.scrollIntoView({ block: "start" });
-        }
+        if (inFullscreen()) return setFitHeight(null);
+        setFitHeight(Math.max(160, vv.height - hud.offsetHeight - 16));
+        hud.scrollIntoView({ block: "start" });
       });
     };
     vv.addEventListener("resize", fit);
@@ -352,7 +346,8 @@ export default function TypeDefense({ onScore }) {
   });
 
   return (
-    <div className="td">
+    <div className="td fs-wide">
+      <div className="fs-side">
       {/* Tapping these leaves the text box focused, so the keyboard stays up */}
       <div className="game-row" onPointerDown={(e) => e.preventDefault()}>
         <button
@@ -390,6 +385,9 @@ export default function TypeDefense({ onScore }) {
           {best.toLocaleString()}
         </div>
       </div>
+      </div>
+
+      <div className="fs-fit">
       <div
         className="td-board"
         // Keep the text box focused when the sky is tapped, so the keyboard stays up.
@@ -424,7 +422,7 @@ export default function TypeDefense({ onScore }) {
         />
         {banner && phase === "playing" && <p className="td-banner">{banner}</p>}
         {phase !== "playing" && (
-          <div className="td-overlay">
+          <div className="td-overlay fs-grow">
             {phase === "over" && result ? (
               <>
                 <p className="banner lose">The city fell</p>
@@ -486,6 +484,7 @@ export default function TypeDefense({ onScore }) {
             )}
           </div>
         )}
+      </div>
       </div>
       <p className="td-help">Backspace or Esc lets go of a word. Esc with nothing locked pauses.</p>
     </div>

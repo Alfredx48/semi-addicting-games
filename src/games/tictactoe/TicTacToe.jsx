@@ -353,7 +353,8 @@ export default function TicTacToe({ onScore }) {
   }
 
   return (
-    <div className={`ttt${orbit ? " orbit-mode" : ""}`}>
+    <div className={`ttt fs-wide${orbit ? " orbit-mode" : ""}`}>
+      <div className="fs-side">
       <div className="ttt-settings">
         <Segmented label="Opponent" options={MODES} value={mode} onChange={changeMode} />
         <button
@@ -442,6 +443,9 @@ export default function TicTacToe({ onScore }) {
         {assistNote.length ? `${assistNote.join(" · ")} · this game won't count toward your record` : ""}
       </p>
 
+      </div>
+
+      <div className="fs-fit">
       <div className={`ttt-board-wrap${shake ? " shake" : ""}`} style={{ "--ttt-n": size }}>
         <div
           className={`ttt-board${result?.early && !replay ? " dead-draw" : ""}`}
@@ -487,6 +491,9 @@ export default function TicTacToe({ onScore }) {
         )}
       </div>
 
+      </div>
+
+      <div className="fs-side">
       <div className="ttt-actions">
         {replay ? (
           <>
@@ -535,6 +542,7 @@ export default function TicTacToe({ onScore }) {
         )}
       </div>
       <button className="ttt-reset" onClick={resetScore}>Reset score</button>
+      </div>
     </div>
   );
 }

@@ -26,3 +26,6 @@
    finger anywhere around the board climbs instead of scrolling or zooming */
 .frame-stage:has(.cf) { touch-action: none; cursor: pointer; }
 .frame-stage:has(.cf) button { cursor: pointer; touch-action: manipulation; }
+
+.frame.full .cf-board { flex: 1 1 0; min-height: 0; max-width: none; }
+.frame.full .cf-board canvas { height: 100%; aspect-ratio: auto; }

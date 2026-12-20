@@ -29,3 +29,11 @@
 .st-cta { margin: 0; min-height: 1.2em; font-family: var(--display); color: #3df2ff; animation: st-pulse 1.2s ease-in-out infinite; }
 @keyframes st-pulse { 50% { opacity: 0.45; } }
 @media (prefers-reduced-motion: reduce) { .st-cta, .st-cheer { animation: none; } }
+
+.frame.full .st-board { flex: 1 1 0; min-height: 0; max-width: none; }
+.frame.full .st-board canvas { height: 100%; max-height: none; aspect-ratio: auto; }
+@container stage (min-height: 700px) and (min-width: 700px) {
+  .frame.full .st-score strong { font-size: 5rem; }
+  .frame.full .st-score span { font-size: 1.1rem; }
+  .frame.full .st-cheer { font-size: 2.4rem; }
+}
