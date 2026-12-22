@@ -5,6 +5,16 @@ const INK = "#1a0d33";
 const SHADOW = "rgb(0 0 0 / 0.22)";
 
 const art = {
+  "pixel-rally": (
+    <>
+      <path fill="#171337" stroke="#ce81ff" strokeWidth="4" d="M24 25H136L149 96H11Z"/>
+      <path stroke="#8272cc" strokeDasharray="6" strokeWidth="3" d="M80 26V96"/>
+      <path stroke="#14ffff" strokeWidth="9" d="M36 36L32 66"/>
+      <path stroke="#ff3978" strokeWidth="9" d="M125 54L129 84"/>
+      <path fill="#87e7ff" d="M51 53L90 58V71Z"/>
+      <circle cx="90" cy="64" r="9" fill="white"/>
+    </>
+  ),
   hangman: (
     <>
       <path d="M38 104h44M52 104V18h46v14" stroke={INK} strokeWidth="6" strokeLinecap="round" fill="none" />

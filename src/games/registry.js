@@ -10,6 +10,19 @@ export const CATEGORIES = ["Arcade", "Action", "Puzzle", "Strategy", "Classics",
 
 export const GAMES = [
   {
+    id: "pixel-rally",
+    title: "Pixel Rally",
+    category: "Arcade",
+    origin: "new",
+    status: "play",
+    badge: "new",
+    glyph: "🏓",
+    colors: ["#21104b", "#d9358c"],
+    blurb: "Defend your neon goal, time your boosts and chase 27 power-ups solo or with a friend.",
+    howTo: ["Slide to steer. Tap with a second finger on contact to boost."],
+    component: lazy(() => import("./pixel-rally/PixelRally.jsx")),
+  },
+  {
     id: "hangman",
     title: "Hangman+",
     category: "Classics",

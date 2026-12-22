@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Link, useParams } from "react-router-dom";
 import ConstructionZone from "../components/ConstructionZone.jsx";
 import GameFrame from "../components/GameFrame.jsx";
@@ -25,5 +26,6 @@ export default function Play({ id: fixedId }) {
     );
   }
 
+  if (game.id === "pixel-rally") return <Suspense fallback={null}><game.component /></Suspense>;
   return <GameFrame key={game.id} game={game} />;
 }

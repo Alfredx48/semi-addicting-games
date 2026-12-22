@@ -1,0 +1,17 @@
+{
+  "id": "/play/pixel-rally",
+  "name": "Pixel Rally",
+  "short_name": "Pixel Rally",
+  "description": "Retro paddle battles. Play Classic, Endless and local multiplayer offline.",
+  "start_url": "/play/pixel-rally",
+  "scope": "/play/pixel-rally",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#080721",
+  "theme_color": "#100d30",
+  "icons": [
+    { "src": "/rally-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/rally-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/rally-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -6,7 +6,7 @@
 // - Pages: network first, falling back to the saved copy when offline or slow.
 // - Built files: saved copy first. Their names change whenever they change.
 // - Google Fonts: saved on install and on first use, then served from the save.
-// - Everything else (PeerJS for online Tic-Tac-Toe, the cat GIFs) is left alone.
+// - Everything else (PeerJS for online games, the cat GIFs) is left alone.
 
 const VERSION = "__VERSION__";
 const PRECACHE = __PRECACHE__;
@@ -39,7 +39,7 @@ self.addEventListener("install", (event) => {
       const cache = await caches.open(CACHE);
       await cache.addAll(PRECACHE);
       // Fonts are nice to have; never let them block the install.
-      await saveFonts().catch(() => {});
+      await Promise.race([saveFonts().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 2500))]);
       await self.skipWaiting();
     })(),
   );
@@ -58,19 +58,42 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// Confirm the active build's files are present before offering offline play.
+self.addEventListener("message", (event) => {
+  if (event.data !== "offline-status" || !event.ports[0]) return;
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      const paths = new Set((await cache.keys()).map((request) => new URL(request.url).pathname));
+      event.ports[0].postMessage(PRECACHE.every((path) => paths.has(path)));
+    })(),
+  );
+});
+
 async function page(request) {
-  const cached = () => caches.match("/index.html");
+  const cached = () => caches.match("/index.html", { cacheName: CACHE });
+  if (!self.navigator.onLine) {
+    const saved = await cached();
+    if (saved) return saved;
+  }
   try {
     const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error("slow")), PAGE_TIMEOUT_MS));
-    return await Promise.race([fetch(request), timeout]);
+    const response = await Promise.race([fetch(request), timeout]);
+    if (response?.ok) return response;
+    return (await cached()) ?? response;
   } catch {
     return (await cached()) ?? Response.error();
   }
 }
 
 async function savedFirst(request, cacheName) {
-  const hit = await caches.match(request, { ignoreVary: true });
+  const hit = await caches.match(request, { cacheName, ignoreVary: true });
   if (hit) return hit;
+  if (cacheName === CACHE && new URL(request.url).pathname.startsWith("/assets/")) {
+    // Older open tabs may still request a hashed chunk from the previous build.
+    const older = await caches.match(request);
+    if (older) return older;
+  }
   const res = await fetch(request);
   const url = new URL(request.url);
   const keep = cacheName === FONT_CACHE || url.pathname.startsWith("/assets/");

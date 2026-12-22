@@ -1,0 +1,1072 @@
+@font-face {
+  font-family: Rally;
+  src: url("./press-start-2p-latin-400-normal.woff2");
+}
+body:has(.rally) {
+  overflow: hidden;
+}
+.rally {
+  --pr-a: #24f7ff;
+  --pr-p: #ff4985;
+  --pr-y: #ffda50;
+  --pr-font: Rally, monospace;
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  z-index: 9999;
+  background: #080721;
+  color: #fff;
+  font: 600 clamp(13px, 2.4dvh, 21px)/1.45 system-ui;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+.rally * {
+  box-sizing: border-box;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.rally .pr-sky,
+.rally .pr-stars {
+  position: absolute;
+  width: 102%;
+  height: 100%;
+  left: -1%;
+  top: 0;
+  image-rendering: pixelated;
+  animation: pr-drift 19s ease-in-out infinite alternate;
+  z-index: 0;
+}
+.rally .pr-stars {
+  height: 49%;
+  background: radial-gradient(ellipse at center, #fff 0 1px, transparent 2px) 0 0/13% 29%;
+  animation: pr-drift 5s infinite alternate;
+  z-index: 1;
+}
+.rally.scan:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(transparent 0 3px, #07062214 3px 4px);
+  pointer-events: none;
+}
+.rally.live .pr-sky {
+  filter: brightness(0.46);
+}
+.rally .pr-stage,
+.rally .pr-rotate {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: env(safe-area-inset-top) max(1.5vw, env(safe-area-inset-right)) env(safe-area-inset-bottom)
+    max(1.5vw, env(safe-area-inset-left));
+}
+.rally .pr-rotate {
+  display: none;
+}
+.rally button,
+.rally select,
+.rally input[type="number"],
+.rally .pr-tools a {
+  background: #19143e;
+  color: white;
+  border: 2px solid #655a9e;
+  border-radius: 2px;
+  box-shadow: 0 3px #08051e;
+  padding: 0.48em 0.8em;
+  font: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7em;
+  white-space: nowrap;
+  touch-action: manipulation;
+  text-decoration: none;
+}
+.rally button:active {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+.rally button:hover,
+.rally button:focus-visible,
+.rally a:hover {
+  border-color: white;
+  color: var(--pr-y);
+  outline: none;
+}
+.rally svg {
+  height: 1.25em;
+  width: 1.25em;
+  flex: none;
+  pointer-events: none;
+}
+.rally .pr-tools {
+  position: absolute;
+  top: max(3dvh, env(safe-area-inset-top));
+  left: max(2.5vw, env(safe-area-inset-left));
+  right: max(2.5vw, env(safe-area-inset-right));
+  display: flex;
+  gap: 0.55em;
+}
+.rally .pr-tools a {
+  margin-right: auto;
+  color: #d9deff;
+}
+.rally .icon {
+  padding: 0.55em;
+  color: var(--pr-a);
+}
+.rally .off {
+  color: #a096bd;
+  text-decoration: line-through;
+  background: linear-gradient(45deg, #19143e 46%, var(--pr-p) 47% 52%, #19143e 53%);
+}
+.rally .pr-menu {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2dvh;
+  animation: pr-enter 0.28s;
+}
+.rally .pr-logo {
+  font: normal min(7.75dvh, 6.4vw)/1.2 var(--pr-font);
+  transform: skew(-12deg);
+  white-space: nowrap;
+  filter: drop-shadow(0 0.08em #100832) drop-shadow(0 0.07em #0b0722);
+  animation: pr-float 3s ease-in-out infinite alternate;
+}
+.rally .pr-logo span {
+  display: inline-block;
+  letter-spacing: -0.025em;
+  background: linear-gradient(white 0 41%, #adffff 41% 54%, #25f5ff 54% 78%, #04c1ef 78%);
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0.075em #1675ca) drop-shadow(0 0.06em #202382);
+}
+.rally .pr-logo span + span {
+  margin-left: 0.24em;
+  background-image: linear-gradient(#fff7ff 0 25%, #ffbded 25% 43%, #ff67b6 43% 56%, #ff247e 56%);
+  filter: drop-shadow(0 0.075em #c7176c) drop-shadow(0 0.06em #721068);
+}
+.rally .racket {
+  height: 6dvh;
+  width: 19dvh;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 1.7dvh 0 2.5dvh;
+  position: relative;
+}
+.rally .racket:before,
+.rally .racket:after {
+  content: "";
+  position: absolute;
+  width: 14dvh;
+  height: 0.55dvh;
+  background: var(--pr-a);
+  right: 117%;
+  box-shadow:
+    2dvh -1.3dvh var(--pr-a),
+    -2dvh 1.3dvh var(--pr-a);
+}
+.rally .racket:after {
+  left: 117%;
+  background: var(--pr-p);
+  box-shadow:
+    -2dvh -1.3dvh var(--pr-p),
+    2dvh 1.3dvh var(--pr-p);
+}
+.rally .racket i {
+  width: 1.4dvh;
+  height: 5dvh;
+  background: var(--pr-a);
+  box-shadow: 0 0.6dvh #224e9d;
+}
+.rally .racket i:last-child {
+  background: var(--pr-p);
+  box-shadow: 0 0.6dvh #86175e;
+}
+.rally .racket b {
+  width: 2dvh;
+  height: 2dvh;
+  background: white;
+  box-shadow: 0 0 1dvh white;
+  animation: pr-rallyBall 1.1s linear infinite alternate;
+}
+.rally .pr-menu button {
+  width: min(57dvh, 65vw);
+  height: 9.6dvh;
+  padding: 0 1.3em;
+  justify-content: flex-start;
+  font: normal min(2.28dvh, 2.4vw) var(--pr-font);
+  border: 0.38dvh solid #aaa0ff;
+  background: #21194c;
+  box-shadow:
+    inset 0 0.55dvh #3e307a,
+    0 0.65dvh #483182,
+    0 1.05dvh #0b0925,
+    0 0 0 0.5dvh #0b0925;
+  gap: 1.1em;
+}
+.rally .pr-menu button svg {
+  color: var(--pr-a);
+  width: 1.45em;
+  height: 1.45em;
+}
+.rally .pr-menu button:nth-child(4) svg {
+  color: var(--pr-p);
+}
+.rally .pr-menu button:nth-child(5) svg {
+  color: var(--pr-y);
+}
+.rally .pr-menu button span {
+  margin-left: auto;
+  font: 1.3em monospace;
+  color: #ad9fff;
+}
+.rally .pr-menu button:first-of-type,
+.rally button.go {
+  background: #ffd756;
+  color: #231244;
+  border-color: #fff4a8;
+  box-shadow:
+    inset 0 0.5dvh #ffe987,
+    0 0.65dvh #dd751b,
+    0 1dvh #170925,
+    0 0 0 0.45dvh #170925;
+}
+.rally .pr-menu button:first-of-type * {
+  color: #241143;
+}
+.rally .pr-menu button:hover,
+.rally .go:hover {
+  filter: brightness(1.15);
+  transform: translateY(-2px);
+}
+.rally .pr-menu button:active,
+.rally .go:active {
+  transform: translateY(3px);
+}
+.rally .pr-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(94%, 1150px, 146dvh);
+  max-height: 91%;
+  gap: 1.7dvh;
+  background: #100d30;
+  border: 3px solid #a88fff;
+  padding: 2.7dvh;
+  box-shadow:
+    0 0 0 5px #100928,
+    0 10px #4c298a;
+  animation: pr-enter 0.2s;
+  min-height: 0;
+}
+.rally h2 {
+  font: normal clamp(14px, 3.25dvh, 32px)/1.4 var(--pr-font);
+  color: white;
+  margin: 0;
+  position: relative;
+  text-align: center;
+  text-shadow: 0 3px #6f36bc;
+  padding: 0.35em 0;
+}
+.rally h2 button {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: 0.7em;
+  padding: 0.65em;
+}
+.rally .pr-line,
+.rally .pr-choices {
+  display: flex;
+  align-items: center;
+  gap: 1.3vw;
+  justify-content: center;
+}
+.rally .pr-line b {
+  color: var(--pr-a);
+  white-space: nowrap;
+  margin-right: auto;
+}
+.rally input {
+  accent-color: var(--pr-a);
+  min-width: 0;
+  cursor: pointer;
+}
+.rally input[type="range"] {
+  flex: 1;
+  width: 40%;
+  height: 2em;
+}
+.rally input[type="number"] {
+  width: 5em;
+  text-align: center;
+  padding: 0.5em;
+}
+.rally .pr-scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #9261fc #1e1847;
+  padding: 0.35em;
+  min-height: 0;
+}
+.rally .pr-grid,
+.rally .settingsList,
+.rally .pr-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.65em;
+}
+.rally .pr-grid button {
+  justify-content: start;
+  color: #9387ac;
+  padding: 0.8em;
+}
+.rally .on {
+  border-color: #34cddf;
+  background: #12314a;
+  color: white !important;
+}
+.rally .pr-grid span {
+  margin-left: auto;
+  color: var(--pr-a);
+}
+.rally .pr-grid button:not(.on) .pr-sprite {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+.rally .pr-choices button {
+  width: 48%;
+  flex-direction: column;
+  min-height: 35dvh;
+  color: var(--pr-a);
+  font: normal 2.7dvh var(--pr-font);
+  border-color: currentColor;
+}
+.rally .pr-choices button + button {
+  color: var(--pr-y);
+}
+.rally .pr-choices svg,
+.rally .pr-choices strong {
+  font: bold 8dvh/1.25 system-ui;
+}
+.rally small {
+  color: #d8d1ff;
+  font: 500 max(12px, 2.2dvh) system-ui;
+  white-space: normal;
+}
+.rally .settingsList,
+.rally .pr-stats {
+  grid-template-columns: repeat(2, 1fr);
+}
+.rally .settingsList label,
+.rally .pr-stats div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6em;
+  background: #211b47;
+  padding: 0.6em;
+}
+.rally .settingsList input[type="range"] {
+  max-width: 42%;
+}
+.rally input[type="checkbox"] {
+  width: 1.4em;
+  height: 1.4em;
+}
+.rally .pr-guide {
+  color: #e4e2fa;
+  line-height: 1.6;
+}
+.rally h3 {
+  color: var(--pr-a);
+  margin: 0.65em 0 0.15em;
+  font: 700 1.1em system-ui;
+}
+.rally .pr-entry {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  border-top: 1px solid #443974;
+  padding: 0.65em;
+}
+.rally .pr-entry .pr-sprite {
+  font-size: 1.7em;
+}
+.rally .pr-demo {
+  float: right;
+  width: 8em;
+  height: 5em;
+  display: flex;
+  gap: 1em;
+  align-items: center;
+  justify-content: center;
+  background: #211b47;
+}
+.rally .pr-demo i {
+  width: 1.35em;
+  height: 1.35em;
+  border: 3px solid var(--pr-a);
+  border-radius: 50%;
+  animation: pr-slide 1s alternate infinite;
+}
+.rally .pr-demo i + i {
+  animation: pr-tap 1s infinite;
+  border-color: var(--pr-y);
+}
+.rally :is(.pr-pause, .pr-restart, .pr-exit) {
+  max-width: 62dvh;
+  text-align: center;
+  overflow: auto;
+}
+.rally .pr-results {
+  align-items: center;
+  overflow: auto;
+}
+.rally .pr-results strong {
+  font: 4dvh var(--pr-font);
+}
+.rally .pr-victory {
+  color: var(--pr-a);
+  animation: pr-float 0.65s infinite alternate;
+}
+.rally .pr-loss {
+  color: var(--pr-p);
+  animation: pr-drop 0.6s;
+}
+.rally .pr-stats {
+  width: 100%;
+}
+/* Reserve just the safe control strips. The renderer fits the projected table to the remainder. */
+.rally.live .pr-stage {
+  --pr-hud: clamp(30px, 6dvh, 54px);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+.rally header,
+.rally footer {
+  z-index: 1;
+  padding-inline: 1.5vw;
+  flex: none;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: var(--pr-hud);
+  justify-content: space-between;
+  position: relative;
+  font-size: clamp(12px, 2.1dvh, 19px);
+}
+.rally header .pr-logo {
+  font-size: min(1.7vw, 3dvh);
+}
+.rally header > div,
+.rally footer {
+  gap: 0.5em;
+  display: flex;
+}
+.rally .pr-readout {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  justify-content: center;
+  align-items: center;
+}
+.rally .pr-score {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  font: 4dvh var(--pr-font);
+  animation: pr-score 0.36s;
+}
+.rally .pr-score b {
+  font: 1.8dvh var(--pr-font);
+  display: grid;
+  text-align: center;
+  gap: 0.55em;
+}
+.rally .pr-score strong {
+  font: 4.6dvh var(--pr-font);
+}
+.rally .pr-score b:first-child,
+.rally footer span:first-child {
+  color: var(--pr-a);
+}
+.rally .pr-score b:last-child,
+.rally footer span:last-child {
+  color: var(--pr-p);
+}
+.rally .pr-court {
+  margin-block: -1.3dvh -1.6dvh;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  touch-action: none;
+  cursor: crosshair;
+}
+.rally footer {
+  background: linear-gradient(transparent, #080721db 35%);
+  text-shadow: 0 1px 2px #080721;
+}
+.rally :is(header, footer) button {
+  min-width: 32px;
+  min-height: 28px;
+  max-height: calc(var(--pr-hud) - 2px);
+  position: relative;
+  box-shadow: none;
+  padding-block: 0.3em;
+}
+.rally :is(header, footer) button:before {
+  content: "";
+  position: absolute;
+  inset: -3px -2px;
+}
+.rally footer div {
+  flex: 1;
+  text-align: center;
+  overflow: hidden;
+  max-height: 3em;
+}
+.rally.lefty :is(header, footer) {
+  flex-direction: row-reverse;
+}
+.rally .pr-skip {
+  position: absolute;
+  bottom: 15%;
+  font: 2.6dvh var(--pr-font);
+}
+@media (orientation: portrait) {
+  .rally .pr-stage {
+    display: none;
+  }
+  .rally .pr-rotate {
+    display: flex;
+    text-align: center;
+    padding: 9vw;
+    font-size: 4.6vw;
+    background: #0d0929b8;
+  }
+  .rally .pr-rotate div {
+    width: 15vw;
+    height: 26vw;
+    border: 1.4vw solid var(--pr-a);
+    box-shadow: inset 0 -3vw var(--pr-a);
+    animation: pr-turn 2s infinite;
+    margin-bottom: 8vw;
+  }
+  .rally .pr-rotate h2 {
+    font-size: 5vw;
+  }
+}
+@media (max-width: 740px) {
+  .rally .pr-grid button {
+    padding: 0.65em 0.4em;
+    gap: 0.4em;
+  }
+  .rally .pr-line button,
+  .rally select {
+    padding: 0.45em;
+  }
+  .rally .icon {
+    padding: 0.45em;
+  }
+}
+@media (max-width: 560px) {
+  .rally .pr-grid,
+  .rally .settingsList {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .rally .pr-panel {
+    font-size: 11px;
+  }
+  .rally .pr-line {
+    gap: 0.4em;
+  }
+}
+.rally.still * {
+  animation: none !important;
+}
+@keyframes pr-float {
+  to {
+    translate: 0 -0.7dvh;
+  }
+}
+@keyframes pr-drift {
+  from {
+    transform: translateX(-0.9%);
+  }
+  to {
+    transform: translateX(0.9%);
+  }
+}
+@keyframes pr-rallyBall {
+  0% {
+    transform: translate(-6.7dvh, -1dvh);
+  }
+  50% {
+    transform: translate(0, 1.4dvh);
+  }
+  100% {
+    transform: translate(6.7dvh, -1dvh);
+  }
+}
+@keyframes pr-enter {
+  from {
+    translate: 0 1dvh;
+  }
+}
+@keyframes pr-score {
+  from {
+    scale: 1.25;
+  }
+}
+@keyframes pr-turn {
+  50%,
+  85% {
+    transform: rotate(90deg);
+  }
+}
+@keyframes pr-slide {
+  from {
+    transform: translateY(-1em);
+  }
+  to {
+    transform: translateY(1em);
+  }
+}
+@keyframes pr-tap {
+  0%,
+  70% {
+    opacity: 0;
+  }
+  90% {
+    opacity: 1;
+    box-shadow: 0 0 1em yellow;
+  }
+}
+@keyframes pr-drop {
+  from {
+    translate: 0 -2dvh;
+  }
+}
+.rally {
+  color-scheme: dark;
+  overflow: clip;
+}
+.rally .pr-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.rally .pr-grid button {
+  font-size: clamp(12px, 2.35dvh, 19px);
+}
+@media (max-width: 900px) {
+  .rally .pr-grid button {
+    padding: 0.65em 0.4em;
+    gap: 0.4em;
+  }
+}
+@media (max-width: 560px) {
+  .rally .pr-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+body:has(.rally) :is(.site-header, .site-footer) {
+  display: none;
+}
+.rally .pr-court {
+  -webkit-touch-callout: none;
+}
+
+.rally.replay .pr-stage::after {
+  content: "● REPLAY";
+  position: absolute;
+  top: max(3dvh, env(safe-area-inset-top));
+  padding: 0.8em 1em;
+  font: 1.9dvh var(--pr-font);
+  background: #100d30ed;
+  color: white;
+  pointer-events: none;
+}
+.rally.replay .pr-skip {
+  bottom: max(5dvh, env(safe-area-inset-bottom));
+  padding: 1em 2em;
+}
+.rally .pr-menu button {
+  height: 8.5dvh;
+}
+.rally .pr-menu {
+  padding-inline: 2dvh;
+  gap: 1.8dvh;
+}
+.rally .pr-online {
+  max-width: 92dvh;
+}
+.rally .roomBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.3dvh;
+  text-align: center;
+  overflow: auto;
+  padding: 1dvh;
+}
+.rally .roomBox p {
+  margin: 0;
+}
+.rally .roomBox strong {
+  font: 5dvh var(--pr-font);
+  color: var(--pr-a);
+  letter-spacing: 0.15em;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.rally .roomBox form {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+.rally .roomBox input {
+  width: 9em;
+  letter-spacing: 0.15em;
+  font: 16px var(--pr-font);
+  text-align: center;
+  padding: 0.65em;
+  background: #100c28;
+  color: white;
+  border: 2px solid var(--pr-a);
+  user-select: text;
+  -webkit-user-select: text;
+}
+.rally .roomBox [role="alert"] {
+  color: #ff94ae;
+}
+.rally button:disabled {
+  opacity: 0.75;
+  cursor: wait;
+}
+.rally:is(:fullscreen, :-webkit-full-screen) {
+  width: 100%;
+  height: 100%;
+}
+.rally .installGame {
+  color: var(--pr-a);
+}
+.rally .pr-rotate .installGame {
+  margin-top: 2em;
+}
+.rally .saveStatus {
+  position: absolute;
+  bottom: max(2dvh, env(safe-area-inset-bottom));
+  font-size: clamp(11px, 2dvh, 18px);
+  color: #b7f6f9;
+  background: #0b0925dc;
+  padding: 0.2em 0.75em;
+}
+.rally .installGuide {
+  background: #100d30;
+  color: white;
+  border: 3px solid #a88fff;
+  box-shadow: 0 0 0 5px #100928;
+  max-height: 85dvh;
+  width: min(88vw, 590px);
+  padding: clamp(14px, 3dvh, 30px);
+  font: inherit;
+  text-align: center;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.rally .installGuide::backdrop {
+  background: #070622da;
+}
+.rally .installGuide b,
+.rally .installGuide [role="status"] {
+  color: var(--pr-a);
+}
+.rally .installGuide p {
+  margin: 0.8em 0;
+}
+.rally .installGuide h2 {
+  font-size: clamp(13px, 2.6dvh, 20px);
+}
+.rally .pr-menu button:disabled {
+  cursor: default;
+  filter: grayscale(1);
+  opacity: 0.78;
+}
+/* Background and scanlines stay below the interface, even during transitions. */
+.rally .pr-stage {
+  position: relative;
+  z-index: 3;
+}
+.rally.scan::after {
+  z-index: 2;
+}
+.rally .pr-panel {
+  position: relative;
+  z-index: 4;
+  isolation: isolate;
+  opacity: 1;
+  background-color: #100d30;
+}
+.rally .pr-rotate {
+  position: relative;
+  z-index: 6;
+  background: #100d30;
+}
+.rally .pr-skip {
+  z-index: 5;
+}
+.rally .pr-sky,
+.rally .pr-stars {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rally * {
+    animation: none !important;
+  }
+}
+.rally .pr-sprite {
+  width: clamp(24px, 4.8dvh, 46px);
+  height: auto;
+  image-rendering: pixelated;
+  flex: none;
+}
+.rally .pr-entry .pr-sprite {
+  width: 2em;
+}
+.rally .pr-stats section div {
+  display: grid;
+  grid-template-columns: 1fr 3.6em 3.6em;
+  padding: 0.2em 0.65em;
+  gap: 0.2em;
+  font-variant-numeric: tabular-nums;
+}
+.rally .pr-stats section div:nth-child(even) {
+  background: #302558;
+}
+.rally .pr-stats b {
+  text-align: center;
+  color: var(--pr-a);
+}
+.rally .pr-stats b:last-child {
+  color: var(--pr-p);
+}
+.rally .pr-results {
+  gap: 1.4dvh;
+  font-size: clamp(12px, 2.55dvh, 21px);
+}
+.rally .pr-results h2 {
+  margin: 0;
+}
+.rally .pr-stage {
+  position: relative;
+}
+/* Timers share the actual free space between controls. Each chip can
+   shrink independently in crowded waves without adding a second row. */
+.rally footer > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+}
+.rally .pr-effects {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  pointer-events: none;
+  color: var(--team);
+}
+.rally .pr-effects:empty {
+  display: none;
+}
+.rally .pr-effects small {
+  container-type: inline-size;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: clamp(50px, 9dvh, 76px);
+  min-width: 0;
+  height: min(calc(var(--pr-hud) - 3px), 42px);
+  background: #100d30;
+  border-radius: 3px;
+  position: relative;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 42%, transparent);
+}
+.rally .pr-effects img {
+  width: min(51cqw, calc(var(--pr-hud) - 6px), 36px);
+}
+.rally .pr-effects i {
+  color: white;
+  font: 800 min(31cqw, clamp(15px, 2.6dvh, 23px))/1 system-ui;
+  font-variant-numeric: tabular-nums;
+}
+.rally .pr-effects .timed {
+  padding-bottom: 3px;
+}
+.rally .pr-effects .timed::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: currentColor;
+  transform-origin: left;
+  transform: scaleX(var(--remaining));
+}
+.rally .pr-hint {
+  transition: opacity 0.4s;
+  color: white !important;
+}
+.rally.replay :is(.pr-effects, header, footer) {
+  visibility: hidden;
+}
+
+.rally.live .pr-stars {
+  opacity: 0.4;
+}
+.rally .pr-stars:before {
+  animation: pr-twinkle 4s ease-in-out infinite alternate;
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 20%, #7026eb26, transparent 64%),
+    radial-gradient(#9ac2ff 0 1px, transparent 1.3px) 10px 17px/17% 43%;
+}
+@keyframes pr-twinkle {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 0.95;
+  }
+}
+
+.rally header .pr-logo {
+  font-size: min(1.55vw, 2.6dvh);
+}
+.rally .pr-score {
+  font-size: clamp(11px, 2.5dvh, 24px);
+  gap: 0.6em;
+}
+.rally .pr-score b {
+  position: relative;
+  display: flex;
+  align-items: center;
+  font-size: clamp(8px, 1.55dvh, 14px);
+  justify-content: flex-end;
+}
+.rally .pr-score b:last-child {
+  flex-direction: row-reverse;
+}
+.rally .pr-score strong {
+  font-size: clamp(16px, 3.5dvh, 32px);
+}
+.rally .pr-score em {
+  order: -1;
+  font: clamp(12px, 2.45dvh, 23px)/1 var(--pr-font);
+  letter-spacing: -0.07em;
+  padding: 0.32em 0.38em 0.24em;
+  color: #080721;
+  background: var(--pr-a);
+  border-radius: 3px;
+  box-shadow: 0 0 9px #24f7ff66;
+  animation: pr-combo 0.22s ease-out;
+}
+.rally .pr-score b:last-child em {
+  background: var(--pr-p);
+  box-shadow: 0 0 9px #ff498566;
+}
+@keyframes pr-combo {
+  from {
+    filter: brightness(1.7);
+    scale: 1.15;
+  }
+}
+.rally.pr-immersive footer,
+.rally.pr-immersive header .pr-logo {
+  display: none;
+}
+.rally.pr-immersive header {
+  justify-content: flex-end;
+}
+.rally.pr-immersive .pr-court {
+  margin-bottom: 0;
+}
+.rally.pr-immersive .pr-stage {
+  --pr-hud: clamp(26px, 5.5dvh, 48px);
+}
+.rally.pr-immersive header .icon {
+  min-width: 34px;
+  min-height: 30px;
+  top: max(0px, (30px - var(--pr-hud)) / 2);
+}
+.rally.pr-immersive header .pr-score {
+  font-size: clamp(11px, 2.3dvh, 22px);
+}
+.rally.pr-immersive .pr-readout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: clamp(5px, 1vw, 18px);
+  padding-inline: calc(1.5vw + max(38px, var(--pr-hud)));
+}
+.rally.pr-immersive .pr-score {
+  grid-column: 2;
+  grid-row: 1;
+}
+.rally.pr-immersive .pr-effects:first-child {
+  grid-column: 1;
+  grid-row: 1;
+  justify-content: flex-end;
+}
+.rally.pr-immersive .pr-effects:last-child {
+  grid-column: 3;
+  grid-row: 1;
+}
+.rally .pr-results .pr-stats section div {
+  padding-block: 0.12em;
+}
+@media (max-height: 440px) {
+  .rally .pr-results {
+    gap: 1dvh;
+  }
+  .rally .pr-stage header > div:last-child {
+    gap: 4px;
+  }
+}
+/* Use the spare shoulder space beside the angled far edge on wide phones. */
+@media (min-aspect-ratio: 21/10) and (max-height: 520px) {
+  .rally.live:not(.pr-immersive) header {
+    height: 6.1dvh;
+  }
+  .rally.live:not(.pr-immersive) header > div:last-child {
+    position: absolute;
+    right: 1vw;
+    top: 1dvh;
+    flex-direction: column;
+    gap: 1dvh;
+  }
+  .rally.live.lefty:not(.pr-immersive) header > div:last-child {
+    right: auto;
+    left: 1vw;
+  }
+  .rally.live:not(.pr-immersive) .pr-court {
+    width: min(100%, calc(100vw - 84px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  }
+  .rally.live:not(.pr-immersive) header .pr-logo {
+    padding-inline: 40px;
+  }
+  .rally.live:not(.pr-immersive) header .icon {
+    height: 36px;
+    max-height: 36px;
+    min-width: 36px;
+  }
+}

@@ -1,3 +1,4 @@
+import {selectManifest} from "./appManifest";
 import { useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import SiteHeader from "./components/SiteHeader.jsx";
@@ -11,6 +12,7 @@ export default function App() {
   // Braces matter: newer browsers make scrollTo() return a Promise, and React
   // would try to call anything an effect returns as its cleanup function.
   useEffect(() => {
+    selectManifest(pathname);
     window.scrollTo(0, 0);
   }, [pathname]);
 
