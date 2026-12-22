@@ -1,3 +1,4 @@
+import { player } from "./music/player";
 const notes = {
   select: [523, 784],
   press: [390, 620],
@@ -16,10 +17,9 @@ const notes = {
   lose: [392, 330, 247, 196, 147],
   level: [494, 659, 988],
 };
-export function synth(prefs) {
-  let ctx,
-    interval,
-    beat = 0;
+export function synth(prefs, changed = () => {}) {
+  let ctx;
+  const music = player(prefs, changed);
   const last = {};
   function tone(freq, time, length, volume, type) {
     if (!volume || ctx.state !== "running") return;
@@ -30,32 +30,42 @@ export function synth(prefs) {
     gain.gain.setValueAtTime(volume, time);
     gain.gain.exponentialRampToValueAtTime(0.0001, time + length);
     oscillator.connect(gain).connect(ctx.destination);
+    oscillator.onended = () => {
+      oscillator.disconnect();
+      gain.disconnect();
+    };
     oscillator.start(time);
     oscillator.stop(time + length);
   }
+  function resume() {
+    if (!ctx || document.hidden || ctx.state === "closed") return;
+    if (ctx.state !== "running") ctx.resume().catch(() => {});
+  }
+  function visibility(event) {
+    if (!ctx) return;
+    if (document.hidden || event?.type === "pagehide") ctx.suspend().catch(() => {});
+    else resume();
+  }
   function unlock() {
-    if (ctx) {
-      if (ctx.state === "suspended") ctx.resume().catch(() => {});
-      return;
-    }
-    if (!window.AudioContext) return;
+    if (ctx) return resume();
+    const Context = window.AudioContext ?? window.webkitAudioContext;
+    if (!Context || document.hidden) return;
     try {
-      ctx = new AudioContext();
+      ctx = new Context();
     } catch {
       return;
     }
-    interval = setInterval(() => {
-      if (!prefs.music || document.hidden) return;
-      const base = [110, 87.31, 130.81, 98][(beat >> 3) % 4],
-        note = [2, 3, 4, 6, 4, 3, 4, 5][beat % 8];
-      tone(base * note, ctx.currentTime, 0.16, prefs.musicVolume * 0.027, "square");
-      if (beat % 2 === 0) tone(base, ctx.currentTime, 0.32, prefs.musicVolume * 0.085, "triangle");
-      beat++;
-    }, 156);
+    ctx.onstatechange = () => {
+      if (ctx?.state === "running") music.update();
+    };
+    resume();
+    music.attach(ctx);
   }
   function sound(key, pitch = 1) {
-    if (!ctx || !prefs.sound || ctx.currentTime - last[key] < 0.045) return;
+    if (!ctx || document.hidden || !prefs.sound || !prefs.soundVolume || ctx.currentTime - last[key] < 0.045)
+      return;
     last[key] = ctx.currentTime;
+    music.duck(key);
     if (key === "boost" || key === "goal")
       tone(key === "boost" ? 126 : 98, ctx.currentTime, 0.29, prefs.soundVolume * 0.16, "triangle");
     const short = ["wall", "post", "hit"].includes(key);
@@ -71,10 +81,16 @@ export function synth(prefs) {
   }
   return {
     unlock,
+    visibility,
+    music,
     sound,
     close() {
-      clearInterval(interval);
-      ctx?.close().catch(() => {});
+      music.close();
+      if (ctx) {
+        ctx.onstatechange = null;
+        ctx.close().catch(() => {});
+        ctx = null;
+      }
     },
   };
 }

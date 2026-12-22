@@ -13,12 +13,15 @@ import { controls } from "./input";
 import { Match } from "./engine";
 import { render, pixels, indicators } from "./render";
 import { landscape } from "./landscape";
+import { tracks } from "./music/scores";
 import { synth } from "./audio";
 import "./rally.css";
 
 const all = powers.map((d) => d.id);
 const defaults = () => ({
   music: true,
+  preferred: "random",
+  shuffle: true,
   sound: true,
   musicVolume: 0.35,
   soundVolume: 0.65,
@@ -230,7 +233,7 @@ export default function PixelRally() {
     [tab, setTab] = useState(0),
     [, refresh] = useState(0);
   const [prefs] = useState(load),
-    [audio] = useState(() => synth(prefs));
+    [audio] = useState(() => synth(prefs, () => refresh((x) => x + 1)));
   const sky = useRef(),
     board = useRef(),
     root = useRef(),
@@ -248,6 +251,8 @@ export default function PixelRally() {
     local = game?.mode === "local";
   function set(key, val) {
     if (key) prefs[key] = val;
+    if ((key === "preferred" || !key) && audio.music.previewing()) audio.music.preview();
+    audio.music.update();
     try {
       localStorage.setItem("rally-v1", JSON.stringify(prefs));
     } catch {}
@@ -290,11 +295,19 @@ export default function PixelRally() {
     landscape(sky.current);
     const unlock = () => audio.unlock();
     window.addEventListener("pointerdown", unlock);
+    window.addEventListener("touchend", unlock);
+    document.addEventListener("visibilitychange", audio.visibility);
+    window.addEventListener("pageshow", audio.visibility);
+    window.addEventListener("pagehide", audio.visibility);
     window.addEventListener("keydown", unlock);
     return () => {
       document.title = title;
       viewport.content = originalViewport;
       window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("touchend", unlock);
+      document.removeEventListener("visibilitychange", audio.visibility);
+      window.removeEventListener("pageshow", audio.visibility);
+      window.removeEventListener("pagehide", audio.visibility);
       window.removeEventListener("keydown", unlock);
       audio.close();
     };
@@ -337,6 +350,7 @@ export default function PixelRally() {
         if (!game.guest) game.step();
         acc -= C.step;
       }
+      audio.music.follow(game);
       if (online && !game.paused && game.phase !== "done") broadcast(room.ref.current, game, now);
       if (canvas.width && canvas.height) render(canvas, game);
       const id = [
@@ -436,6 +450,7 @@ export default function PixelRally() {
     </aside>
   ));
   const won = game?.guest ? game.score[1] > game.score[0] : game?.score[0] > game?.score[1];
+  useEffect(() => audio.music.scene(screen, game, won || local), [audio, screen, game, won, local]);
   return (
     <div
       ref={root}
@@ -629,9 +644,29 @@ export default function PixelRally() {
             {screen === "help" && <Guide {...{ tab, setTab }} />}
             {screen === "settings" && (
               <div className="pr-scroll settingsList">
+                <label className="pr-track-select">
+                  Preferred gameplay track
+                  <select value={prefs.preferred} onChange={(e) => set("preferred", e.target.value)}>
+                    <option value="random">Random</option>
+                    {tracks.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button disabled={!prefs.music || !prefs.musicVolume} onClick={() => audio.music.preview()}>
+                  {audio.music.previewing()
+                    ? "Stop preview"
+                    : "Preview " + (tracks.find((t) => t.id === prefs.preferred) ?? tracks[0]).name}
+                </button>
+                <label>
+                  Shuffle music
+                  <input type="checkbox" checked={prefs.shuffle} onChange={() => toggle("shuffle")} />
+                </label>
                 {Object.entries({
                   musicVolume: "Music volume",
-                  soundVolume: "Sound volume",
+                  soundVolume: "Sound effects volume",
                   sensitivity: "Touch sensitivity",
                   immersive: "Immersive Mode",
                   left: "Left-handed mode",
@@ -687,6 +722,31 @@ export default function PixelRally() {
                 <button className="go" onClick={resume} disabled={online && room.ready}>
                   {online && room.ready ? "Waiting for friend…" : "Resume"}
                 </button>
+                <section className="pr-radio" aria-label="Match music">
+                  <button
+                    onClick={() => audio.music.skip(-1)}
+                    aria-label="Previous Track"
+                    title="Previous Track"
+                  >
+                    ◀◀
+                  </button>
+                  <strong aria-live="polite">{audio.music.track().name}</strong>
+                  <button onClick={() => audio.music.skip(1)} aria-label="Next Track" title="Next Track">
+                    ▶▶
+                  </button>
+                  <button className="radio-toggle" aria-pressed={prefs.music} onClick={() => toggle("music")}>
+                    Music {prefs.music ? "on" : "off"}
+                  </button>
+                  <input
+                    aria-label="Music volume"
+                    type="range"
+                    min="0"
+                    max="1"
+                    step=".05"
+                    value={prefs.musicVolume}
+                    onChange={(e) => set("musicVolume", +e.target.value)}
+                  />
+                </section>
                 {!online && <button onClick={() => show("restart")}>Restart Match</button>}
                 <button onClick={() => show("settings")}>Settings</button>
                 <button

@@ -1070,3 +1070,53 @@ body:has(.rally) :is(.site-header, .site-footer) {
     min-width: 36px;
   }
 }
+
+/* Keep track controls off the playing surface. */
+.rally .pr-panel.pr-pause {
+  max-width: min(94%, 96dvh);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.4dvh;
+}
+.rally .pr-pause > :is(h2, .go, .pr-radio, button:last-child:nth-child(even)) {
+  grid-column: 1/-1;
+}
+.rally .pr-radio {
+  display: grid;
+  grid-template-columns: 2.9em minmax(0, 1fr) 2.9em;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.55em;
+  background: #211b47;
+  color: var(--pr-a);
+}
+.rally .pr-radio input {
+  grid-column: 1/-1;
+  grid-row: 2;
+  justify-self: end;
+  max-width: calc(100% - 7.6em);
+  min-width: 0;
+  width: 100%;
+}
+.rally .pr-radio .radio-toggle {
+  grid-column: 1/-1;
+  grid-row: 2;
+  justify-self: start;
+}
+.rally .pr-radio button {
+  min-height: 32px;
+  padding: 0.35em 0.65em;
+}
+.rally .pr-radio button[aria-pressed="true"] {
+  color: var(--pr-a);
+}
+.rally .settingsList .pr-track-select {
+  grid-column: 1/-1;
+  flex-wrap: wrap;
+}
+.rally .pr-track-select select {
+  max-width: 100%;
+}
+.rally .settingsList button {
+  white-space: normal;
+}
