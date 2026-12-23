@@ -6,6 +6,13 @@ import GameTile from "../components/GameTile.jsx";
 import { CATEGORIES, GAMES, gameById, gameOfTheDay } from "../games/registry";
 import { getPlays } from "../lib/progress";
 
+// Keep this order local to All. The daily pick and filters use registry order.
+const featured = [
+  "pixel-rally", "night-swarm", "tower-defense", "neon-ricochet", "critter-launch",
+  "rps-sim", "tictactoe", "cave-flyer", "brick-drop", "snake",
+];
+const priority = new Map(featured.map((id, index) => [id, index]));
+
 export default function Home() {
   const [category, setCategory] = useState("All");
   const gotd = gameOfTheDay();
@@ -13,7 +20,11 @@ export default function Home() {
 
   const shown = category === "All" ? GAMES : GAMES.filter((g) => g.category === category);
   // Playable cabinets first, then everything still under construction.
-  const sorted = [...shown].sort((a, b) => (a.status === b.status ? 0 : a.status === "play" ? -1 : 1));
+  const sorted = [...shown].sort((a, b) => {
+    if (a.status !== b.status) return a.status === "play" ? -1 : 1;
+    if (category !== "All") return 0;
+    return (priority.get(a.id) ?? featured.length) - (priority.get(b.id) ?? featured.length);
+  });
 
   const mostPlayed = Object.entries(getPlays())
     .filter(([id]) => gameById(id))
