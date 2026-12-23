@@ -4,6 +4,7 @@
 // status: "play" = playable now, "soon" = shows the Construction Zone.
 // origin: "classic" = from the 2022 original, "portfolio" = ported from the
 //         portfolio site, "new" = made for v2.
+import { rallyPitch } from "../rallyMetadata";
 import { lazy } from "react";
 
 export const CATEGORIES = ["Arcade", "Action", "Puzzle", "Strategy", "Classics", "Toys"];
@@ -18,7 +19,7 @@ export const GAMES = [
     badge: "new",
     glyph: "🏓",
     colors: ["#21104b", "#d9358c"],
-    blurb: "Defend your neon goal, time your boosts and chase 27 power-ups solo or with a friend.",
+    blurb: rallyPitch,
     howTo: ["Slide to steer. Tap with a second finger on contact to boost."],
     component: lazy(() => import("./pixel-rally/PixelRally.jsx")),
   },

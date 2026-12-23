@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import GameArt, { GameIcon } from "../components/GameArt.jsx";
+import { rallyImage, rallyPath } from "../rallyMetadata";
+import { GameIcon } from "../components/GameArt.jsx";
 import GameTile from "../components/GameTile.jsx";
 import { CATEGORIES, GAMES, gameById, gameOfTheDay } from "../games/registry";
 import { getPlays } from "../lib/progress";
@@ -29,20 +30,22 @@ export default function Home() {
             only slightly less addicting. Probably.
           </p>
           <div className="hero-stats">
-            <span className="chip">🕹️ {playable} playable</span>
-            <span className="chip">🚧 {GAMES.length - playable} under construction</span>
+            <span className="chip">{playable} playable games</span>
+            {playable < GAMES.length && <span className="chip">{GAMES.length - playable} under construction</span>}
           </div>
+          {gotd.id !== "pixel-rally" && (
+            <Link className="daily-pick" to={`/play/${gotd.id}`}>Game of the day · {gotd.title}</Link>
+          )}
         </div>
-        <Link
-          to={`/play/${gotd.id}`}
-          className="gotd"
-          style={{ background: `linear-gradient(135deg, ${gotd.colors[0]}, ${gotd.colors[1]})` }}
-        >
-          <GameArt id={gotd.id} className="art" />
-          <span className="label">GAME OF THE DAY</span>
-          <h2>{gotd.title}</h2>
-          <p>{gotd.blurb}</p>
-        </Link>
+        <article className="flagship">
+          <img src={rallyImage} width="1200" height="630" fetchPriority="high"
+            alt="Pixel Rally in play with cyan and pink paddles defending their nets" />
+          <div>
+            <h2>Pixel Rally</h2>
+            <p>{gameById("pixel-rally").blurb}</p>
+            <Link to={rallyPath} aria-label="Play Now – Pixel Rally">▶ Play Now</Link>
+          </div>
+        </article>
       </section>
 
       <h2 className="section-title">

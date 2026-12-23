@@ -1,3 +1,4 @@
+import { rallyTitle, selectRallyMetadata } from "../../rallyMetadata";
 import { spriteUrl } from "./sprites";
 import InstallGuide from "./InstallGuide";
 import { useDisplay } from "./useDisplay";
@@ -363,11 +364,11 @@ export default function PixelRally() {
     else home();
   }
   useEffect(() => {
-    const title = document.title;
+    selectRallyMetadata(true);
     const viewport = document.querySelector('meta[name="viewport"]');
     const originalViewport = viewport.content;
     viewport.content = originalViewport + ", viewport-fit=cover";
-    document.title = "Pixel Rally";
+    document.title = rallyTitle;
     landscape(sky.current);
     const unlock = () => audio.unlock();
     window.addEventListener("pointerdown", unlock);
@@ -377,7 +378,8 @@ export default function PixelRally() {
     window.addEventListener("pagehide", audio.visibility);
     window.addEventListener("keydown", unlock);
     return () => {
-      document.title = title;
+      document.title = "Semi-Addicting Games";
+      selectRallyMetadata(false);
       viewport.content = originalViewport;
       window.removeEventListener("pointerdown", unlock);
       window.removeEventListener("touchend", unlock);
