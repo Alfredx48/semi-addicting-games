@@ -305,6 +305,47 @@ body:has(.rally) {
   text-align: center;
   padding: 0.5em;
 }
+.rally .pr-target {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  flex: 1 0 auto;
+}
+.rally .pr-target input[type="number"] {
+  appearance: textfield;
+  width: 4em;
+  font-family: var(--pr-font);
+  padding-inline: 0;
+}
+.rally .pr-target input::-webkit-inner-spin-button,
+.rally .pr-target input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.rally .pr-target button {
+  --key: var(--pr-p);
+  flex: 0 1 4em;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.35em;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  color: var(--key);
+  border-color: var(--key);
+  background: #21194c;
+  box-shadow: inset 0 3px #ffffff20, 0 4px color-mix(in srgb, var(--key) 55%, #100928);
+}
+.rally .pr-target button:last-child {
+  --key: var(--pr-a);
+}
+.rally .pr-target button:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: inset 0 3px #08051e;
+}
+.rally .pr-target button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
 .rally .pr-scroll {
   overflow: auto;
   overscroll-behavior: contain;
@@ -1219,18 +1260,18 @@ body:has(.rally) :is(.site-header, .site-footer) {
     flex: 1 0 42%;
     min-height: 42px;
   }
-  .rally .pr-line input[type="range"] {
-    min-width: 30%;
+  .rally .pr-target {
+    flex-basis: 100%;
   }
   .rally .pr-line input[type="number"] {
     width: 4em;
     font-size: 16px;
   }
-  .rally .pr-line b:has(+ button) {
+  .rally .pr-line > b:has(+ button) {
     flex-basis: 100%;
     text-align: center;
   }
-  .rally .pr-line button {
+  .rally .pr-line > button {
     flex: 1;
     min-height: 38px;
   }

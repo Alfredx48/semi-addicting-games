@@ -62,6 +62,8 @@ const icons = {
   restart: "1e21405f41023c",
   full: "77634100416377",
   back: "0810207f201008",
+  up: "081c3e7f1c1c1c",
+  down: "1c1c1c7f3e1c08",
 };
 function Icon({ name, item }) {
   if (item) return <img className="pr-sprite" alt="" src={spriteUrl(item.id)} />;
@@ -167,27 +169,74 @@ function Setup({ prefs, set, local, start, hosting }) {
     change(x);
     set("target", clamp(Math.round(+x) || 1, 1, 100));
   }
+  const repeat = useRef(null);
+  function stop() {
+    clearTimeout(repeat.current);
+    repeat.current = null;
+  }
+  useEffect(() => {
+    window.addEventListener("blur", stop);
+    document.addEventListener("visibilitychange", stop);
+    return () => {
+      stop();
+      window.removeEventListener("blur", stop);
+      document.removeEventListener("visibilitychange", stop);
+    };
+  }, []);
+  function arrow(delta) {
+    const up = delta > 0;
+    const limit = up ? 100 : 1;
+    function step() {
+      if (prefs.target !== limit) score(Number(prefs.target) + delta);
+    }
+    function press(e) {
+      if (e.button !== 0 || e.isPrimary === false) return;
+      stop();
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      step();
+      function tick() {
+        step();
+        repeat.current = prefs.target === limit ? null : setTimeout(tick, 85);
+      }
+      if (prefs.target !== limit) repeat.current = setTimeout(tick, 360);
+    }
+    return (
+      <button
+        type="button"
+        aria-label={up ? "Increase winning score" : "Decrease winning score"}
+        disabled={prefs.target === limit}
+        onPointerDown={press}
+        onPointerUp={stop}
+        onPointerCancel={stop}
+        onLostPointerCapture={stop}
+        onContextMenu={(e) => e.preventDefault()}
+        onClick={(e) => {
+          // Pointer presses already stepped. Keyboard and assistive clicks have no click count.
+          if (e.detail === 0) step();
+        }}
+      >
+        <Icon name={up ? "up" : "down"} />
+      </button>
+    );
+  }
   return (
     <>
       <div className="pr-line">
-        <b>First to</b>
-        <input
-          aria-label="Winning score"
-          type="number"
-          min="1"
-          max="100"
-          value={value}
-          onChange={(e) => score(e.target.value)}
-          onBlur={() => change(prefs.target)}
-        />
-        <input
-          aria-label="Score slider"
-          type="range"
-          min="1"
-          max="100"
-          value={prefs.target}
-          onChange={(e) => score(+e.target.value)}
-        />
+        <div className="pr-target">
+          <b>First to</b>
+          {arrow(-1)}
+          <input
+            aria-label="Winning score"
+            type="number"
+            inputMode="numeric"
+            min="1"
+            max="100"
+            value={value}
+            onChange={(e) => score(e.target.value)}
+            onBlur={() => change(prefs.target)}
+          />
+          {arrow(1)}
+        </div>
         {!local && (
           <select aria-label="CPU difficulty" value={prefs.cpu} onChange={(e) => set("cpu", +e.target.value)}>
             {levels.map((l, i) => (

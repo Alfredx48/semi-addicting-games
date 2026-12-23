@@ -47,6 +47,7 @@ beforeEach(() => {
   rotate(false);
 });
 afterEach(() => {
+  localStorage.removeItem("rally-v1");
   cleanup();
   network.reset();
   vi.unstubAllGlobals();
@@ -275,3 +276,53 @@ it.each([true, false])("swaps the HUD during play and from pause, immersive %s",
     localStorage.removeItem("rally-v1");
   }
 });
+
+it.each([[/Single Player/, /Classic Mode/], [/Local Multiplayer/], [/Online Multiplayer/, /Create Room/]])(
+  "steps the winning score on tap and hold in %s",
+  (menu, next) => {
+    vi.useFakeTimers();
+    vi.stubGlobal("PointerEvent", MouseEvent);
+    rotate(true);
+    render(
+      <MemoryRouter>
+        <PixelRally />
+      </MemoryRouter>,
+    );
+    click(menu);
+    if (next) click(next);
+    const input = screen.getByLabelText("Winning score");
+    const up = screen.getByRole("button", { name: "Increase winning score" });
+    const down = screen.getByRole("button", { name: "Decrease winning score" });
+    const advance = (ms) => act(() => vi.advanceTimersByTime(ms));
+    fireEvent.change(input, { target: { value: "5" } });
+    fireEvent.pointerDown(up);
+    fireEvent.pointerUp(up);
+    fireEvent.click(up, { detail: 1 });
+    advance(500);
+    expect(input.value).toBe("6");
+    fireEvent.pointerDown(down);
+    advance(359);
+    expect(input.value).toBe("5");
+    advance(171);
+    expect(input.value).toBe("2");
+    fireEvent.pointerCancel(down);
+    advance(500);
+    expect(input.value).toBe("2");
+    fireEvent.click(down);
+    expect(down.disabled).toBe(true);
+    fireEvent.change(input, { target: { value: "98" } });
+    fireEvent.pointerDown(up);
+    advance(1000);
+    expect(input.value).toBe("100");
+    expect(up.disabled).toBe(true);
+    fireEvent.pointerUp(up);
+    fireEvent.pointerDown(down);
+    fireEvent(window, new Event("blur"));
+    advance(500);
+    expect(input.value).toBe("99");
+    fireEvent.pointerDown(down);
+    click("Back");
+    advance(500);
+    expect(JSON.parse(localStorage.getItem("rally-v1")).target).toBe(98);
+  },
+);
