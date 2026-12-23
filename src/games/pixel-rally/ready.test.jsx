@@ -326,3 +326,20 @@ it.each([[/Single Player/, /Classic Mode/], [/Local Multiplayer/], [/Online Mult
     expect(JSON.parse(localStorage.getItem("rally-v1")).target).toBe(98);
   },
 );
+
+it("shows quick controls before play and remembers dismissal across modes and reloads", () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true }));
+  const app = <MemoryRouter><PixelRally /></MemoryRouter>;
+  const first = render(app);
+  click(/Single Player/);
+  const tips = screen.getByLabelText("Quick start");
+  expect(tips.textContent).toMatch(/other net/);
+  expect(tips.textContent).toMatch(/second finger on contact/);
+  expect(tips.textContent).toMatch(/last hitter/);
+  click("Got it");
+  expect(screen.queryByLabelText("Quick start")).toBeNull();
+  first.unmount();
+  render(app);
+  click(/Local Multiplayer/);
+  expect(screen.queryByLabelText("Quick start")).toBeNull();
+});

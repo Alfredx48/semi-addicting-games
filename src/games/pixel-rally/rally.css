@@ -1308,3 +1308,38 @@ body:has(.rally) :is(.site-header, .site-footer) {
     min-height: 48px;
   }
 }
+
+.rally .pr-tips {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75em;
+  background: #20194b;
+  border-left: 4px solid var(--pr-a);
+  padding: 0.55em 0.8em;
+  font-size: clamp(12px, 2.1dvh, 17px);
+  line-height: 1.45;
+  color: #eee9ff;
+}
+.rally .pr-tips b {
+  color: var(--pr-a);
+  margin-right: 0.35em;
+}
+.rally .pr-tips button {
+  flex: none;
+  color: var(--pr-y);
+  min-height: 44px;
+}
+.rally .pr-panel:has(.pr-tips) {
+  overflow: auto;
+}
+@media (orientation: portrait), (max-width: 580px) {
+  .rally .pr-tips {
+    display: block;
+    font-size: 14px;
+  }
+  .rally .pr-tips button {
+    margin-top: 0.45em;
+    width: 100%;
+  }
+}

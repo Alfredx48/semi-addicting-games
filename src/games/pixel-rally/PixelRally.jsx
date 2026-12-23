@@ -90,6 +90,24 @@ function Logo() {
     </div>
   );
 }
+function QuickStart({ local, dismiss }) {
+  const touch = matchMedia("(pointer: coarse)").matches;
+  const boost = touch
+    ? "Slide to steer. Tap a second finger on contact."
+    : local
+      ? "Press D (P1) or ← (P2) on contact."
+      : "Click or press Space on contact.";
+  return (
+    <aside className="pr-tips" aria-label="Quick start">
+      <div>
+        <div><b>Score</b> Send the ball into the other net.</div>
+        <div><b>Boost</b> {boost}</div>
+        <div><b>Power up</b> Hit icons with your shot. The last hitter collects them.</div>
+      </div>
+      <button onClick={dismiss}>Got it</button>
+    </aside>
+  );
+}
 function Guide({ tab, setTab }) {
   return (
     <>
@@ -705,6 +723,11 @@ export default function PixelRally() {
                 {titles[screen]}
               </h2>
             )}
+            {!prefs.tipsDismissed &&
+              (screen === "single" || screen === "local" ||
+                (screen === "online" && !room.status && !display.offline)) && (
+                <QuickStart local={screen === "local"} dismiss={() => set("tipsDismissed", true)} />
+              )}
             {(screen === "online" || screen === "hosting") && display.offline ? (
               <div className="roomBox">
                 <p>Room codes require internet. You can still play solo or on one device.</p>
