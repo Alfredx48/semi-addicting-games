@@ -1305,8 +1305,21 @@ body:has(.rally) :is(.site-header, .site-footer) {
   .rally .roomBox strong {
     font-size: min(7vw, 36px);
   }
+  .rally .settingsList {
+    /* Let the panel scroll instead of compressing wrapped controls. */
+    grid-auto-rows: max-content;
+  }
   .rally .settingsList label {
     min-height: 48px;
+  }
+  .rally .settingsList label:has(select) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rally .settingsList select {
+    min-width: 0;
+    width: 100%;
+    min-height: 44px;
   }
 }
 
