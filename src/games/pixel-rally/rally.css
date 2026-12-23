@@ -960,8 +960,12 @@ body:has(.rally) :is(.site-header, .site-footer) {
 .rally.pr-immersive header .pr-logo {
   display: none;
 }
-.rally.pr-immersive header {
-  justify-content: flex-end;
+.rally .pr-hand {
+  color: var(--pr-a);
+}
+.rally.pr-immersive header .pr-hand {
+  width: max(58px, 4.3em);
+  padding-inline: 6px;
 }
 .rally.pr-immersive .pr-court {
   margin-bottom: 0;
@@ -969,7 +973,7 @@ body:has(.rally) :is(.site-header, .site-footer) {
 .rally.pr-immersive .pr-stage {
   --pr-hud: clamp(26px, 5.5dvh, 48px);
 }
-.rally.pr-immersive header .icon {
+.rally.pr-immersive header :is(.icon, .pr-hand) {
   min-width: 34px;
   min-height: 30px;
   top: max(0px, (30px - var(--pr-hud)) / 2);
@@ -981,7 +985,7 @@ body:has(.rally) :is(.site-header, .site-footer) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   gap: clamp(5px, 1vw, 18px);
-  padding-inline: calc(1.5vw + max(38px, var(--pr-hud)));
+  padding-inline: calc(1.5vw + max(64px, 4.5em));
 }
 .rally.pr-immersive .pr-score {
   grid-column: 2;

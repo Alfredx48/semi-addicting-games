@@ -544,12 +544,13 @@ export function render(canvas, game) {
   c.restore();
   if (phase === "play") {
     g.players.forEach((p, i) => {
-      const local = game.mode === "local";
-      if (!p.flash || (!local && i !== Number(!!game.guest))) return;
+      if (!p.flash || (game.mode !== "local" && i !== Number(!!game.guest))) return;
+      // Only online opponents have separate displays. Keep the CPU half visible.
+      const online = game.mode === "online";
       c.save();
       c.globalAlpha = (prefs.reduced || prefs.motion ? 0.28 : 0.98) * Math.min(1, p.flash / 0.35);
       c.fillStyle = "#fff";
-      c.fillRect(local ? (i * W) / 2 : 0, 0, local ? W / 2 : W, H);
+      c.fillRect(online ? 0 : (i * W) / 2, 0, online ? W : W / 2, H);
       c.restore();
     });
   }

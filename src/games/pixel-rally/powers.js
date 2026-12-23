@@ -115,7 +115,7 @@ export function activate(g, b, id, queued = false, collector) {
     !queued &&
     collector != null &&
     id !== "magnet" &&
-    (action !== "apply" || multi.includes(id) || i !== b.owner || b.hold || b.shot === "rush")
+    (action !== "apply" || multi.includes(id) || i !== b.owner)
   ) {
     action = p.queue.length < C.pickupLimit + C.maxQueue ? "queue" : "leave";
   }
@@ -152,7 +152,7 @@ export function activate(g, b, id, queued = false, collector) {
       b.wait = d.time;
     }
     if (id === "power") {
-      b.r = tuning.power;
+      if (!b.big && b.r === C.radius) b.r = tuning.power;
       b.aimY = other.goal;
       if (!warnPower(g, b, i)) {
         b.wait = 0;

@@ -54,18 +54,18 @@ it("allows balanced repeats in small pools and stops if blocked", () => {
     expect(g.items).toHaveLength(0);
   }
 });
-it("keeps incompatible effects uncollected and reserves a spare kick at the cap", () => {
+it("stacks independent effects while preserving a spare kick through the next return", () => {
   const g = game(),
     b = g.balls[0];
-  for (const id of ["curve", "split", "long", "shield"]) expect(activate(g, b, id)).toBe(true);
-  for (const id of ["cloud", "sticky", "swarm", "tiny"]) expect(activate(g, b, id)).toBe(false);
-  g.hit(g.balls[1], 0);
-  expect(activeCount(g)).toBe(4);
+  for (const id of ["curve", "split", "long", "shield", "cloud", "tiny"])
+    expect(activate(g, b, id)).toBe(true);
+  for (const id of ["cloud", "shield", "swarm", "tiny"]) expect(activate(g, b, id)).toBe(false);
+  expect(activeCount(g)).toBe(6);
   expect(g.players[0].curve).toBe(true);
-  g.long = 0;
   g.hit(g.balls[1], 0);
   expect(g.balls[1].shot).toBe("curve");
-  expect(g.totals[0].pickups).toBe(4);
+  expect(g.players[0].curve).toBe(false);
+  expect(g.totals[0].pickups).toBe(6);
 });
 it("protects a recovering player and clears pending shots between rallies", () => {
   const g = game(),

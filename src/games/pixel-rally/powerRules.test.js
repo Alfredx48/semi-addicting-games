@@ -46,13 +46,12 @@ it.each([0, 1])("rewards two distinct saves in either order, starting with ball 
   expect(paddleHalf(q)).toBe(C.paddle);
 });
 
-it("reserves room for both oversized Decoy balls", () => {
+it("supports two oversized Decoy balls alongside shield and moving goal", () => {
   const { g, b } = rally();
   for (const key of ["big", "shield", "moving"]) activate(g, b, key);
-  expect(activate(g, b, "fake")).toBe(false);
-  g.players[1].moving = 0;
   expect(activate(g, b, "fake")).toBe(true);
-  expect(activeCount(g)).toBe(4);
+  expect(activeCount(g)).toBe(5);
+  expect(g.balls.map((ball) => ball.r)).toEqual([30, 30]);
 });
 
 it.each([
@@ -211,17 +210,21 @@ it("selects the far post from the recalled paddle, even when picked up across th
 
 it.each([
   ["classic", false, 0, []],
-  ["classic", false, 1, [0, 0, 960, 540]],
+  ["classic", false, 1, [0, 0, 480, 540]],
+  ["endless", false, 0, []],
+  ["endless", false, 1, [0, 0, 480, 540]],
   ["online", false, 0, []],
+  ["online", false, 1, [0, 0, 960, 540]],
   ["online", true, 0, [0, 0, 960, 540]],
   ["online", true, 1, []],
   ["local", false, 0, [480, 0, 480, 540]],
+  ["local", false, 1, [0, 0, 480, 540]],
 ])("limits Flashbang to the affected view in %s, guest %s, attacker %i", (mode, guest, owner, expected) => {
   const { g, b } = rally(mode);
   b.owner = owner;
   g.guest = guest;
   activate(g, b, "flash");
-  g.options.reduced = true;
+  g.players[owner].pulse = 0; // Isolate the flash from the pickup sprite.
   const overlays = [];
   const ctx = new Proxy(
     {
@@ -239,9 +242,141 @@ it.each([
     },
   );
   try {
-    render({ getContext: () => ctx, width: 960, height: 540, clientHeight: 540 }, g);
-    expect(overlays).toEqual(expected);
+    for (const reduced of [false, true]) {
+      g.options.reduced = reduced;
+      overlays.length = 0;
+      render({ getContext: () => ctx, width: 960, height: 540, clientHeight: 540 }, g);
+      expect(overlays).toEqual(expected);
+    }
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+it("keeps overlapping court timers independent on both devices and in replay", () => {
+  const { g, b, p, q } = rally("online");
+  const guest = rally("online").g;
+  for (const id of ["long", "cloud", "dark", "moving", "flash", "shield", "arm", "swords", "sticky"])
+    expect(activate(g, b, id)).toBe(true);
+  expect(activeCount(g)).toBe(9);
+  expect(activate(g, b, "long")).toBe(false);
+  expect(activate(g, b, "cloud")).toBe(false);
+  b.owner = 1;
+  expect(activate(g, b, "cloud")).toBe(true);
+  expect(activate(g, b, "shield")).toBe(true);
+  expect(g.totals.map((t) => t.pickups)).toEqual([9, 2]);
+  g.history.record(g);
+  for (let i = 0; i < 181; i++) g.step();
+  expect(q.flash).toBe(0);
+  expect(q.dark).toBeGreaterThan(3);
+  expect(q.cloud).toBeGreaterThan(3);
+  expect(p.cloud).toBeGreaterThan(3);
+  expect(q.moving).toBeGreaterThan(10);
+  expect(g.w).toBeGreaterThan(C.width * 1.9);
+  expect(acceptFrame(guest, structuredClone(snapshot(g)))).toBe(true);
+  expect(indicators(guest)).toEqual(indicators(g));
+  expect(g.history.read(g.history.duration).players[1].flash).toBe(1.5);
+});
+
+it.each(["rocket", "stun", "corner", "power"])(
+  "launches %s with stored Fireball charges and a fiery return",
+  (id) => {
+    const { g, b, p } = rally();
+    activate(g, b, "fire");
+    expect(activate(g, b, id)).toBe(true);
+    expect(b.shot).toBe(id);
+    expect(p.queue).toEqual([]);
+    expect(p.fire).toBe(3);
+    updateShot(g, b, 0.51);
+    g.hit(b, 0);
+    expect(p.fire).toBe(2);
+    expect(b.fire).toBe(true);
+    expect(activate(g, b, id)).toBe(true);
+    expect(b.shot).toBe(id);
+    expect(p.fire).toBe(2);
+    updateShot(g, b, 0.51);
+    expect(b.speed).toBeLessThanOrEqual(C.max);
+  },
+);
+
+it("switches sizes in both directions and keeps the steering effect and pickup credit", () => {
+  const { g, b, p } = rally();
+  for (const [id, radius] of [
+    ["big", 30],
+    ["tiny", 6],
+    ["big", 30],
+    ["tiny", 6],
+  ]) {
+    g.items = [{ id, x: b.x, y: b.y }];
+    items(g, b, C.step);
+    expect(g.items).toHaveLength(0);
+    expect(b.r).toBe(radius);
+    expect(b.big).toBe(id === "big" ? 3.75 : 0);
+    expect(activate(g, b, id)).toBe(false);
+  }
+  expect(g.stats.pickups).toBe(4);
+  activate(g, b, "rocket");
+  expect(b.shot).toBe("rocket");
+  expect(p.queue).toEqual([]);
+  expect(b.r).toBe(6);
+  updateShot(g, b, 0.41);
+  activate(g, b, "big");
+  expect(b.shot).toBe("rocket");
+  expect(b.r).toBe(30);
+  g.wall(b);
+  expect(b.shot).toBeNull();
+  expect(b.r).toBe(30);
+});
+
+it("keeps a stored Fireball charge when collecting an RPG and applies the RPG on a block", () => {
+  const { g, b, p, q } = rally();
+  activate(g, b, "fire");
+  activate(g, b, "rocket");
+  for (let i = 0; i < 150 && !q.broken; i++) g.step();
+  expect(q.broken).toBeGreaterThan(0);
+  expect(p.fire).toBe(3);
+  expect(g.hits).toBe(1);
+});
+
+it("allows secondary defenses without letting an automatic save consume Sticky", () => {
+  const { g, b, p } = rally();
+  for (const id of ["shield", "arm", "swords", "sticky"]) expect(activate(g, b, id)).toBe(true);
+  g.hit(b, 0, true);
+  expect(b.hold).toBeFalsy();
+  g.hit(b, 0, false, false, true);
+  expect(b.hold).toBeFalsy();
+  g.hit(b, 0, false, true);
+  expect(b.hold).toBe("sticky");
+  expect(p.sticky).toBeGreaterThan(0);
+});
+
+it("banks only conflicting shots from a mixed Magnet wave", () => {
+  const { g, b, p, q } = rally();
+  g.items = ["curve", "dark", "cloud", "arm", "shield", "fire", "rocket"].map((id) => ({
+    id,
+    x: b.x,
+    y: b.y,
+  }));
+  activate(g, b, "magnet");
+  items(g, b, C.step);
+  expect(g.items).toHaveLength(0);
+  expect(b.shot).toBe("rocket");
+  expect(p.queue).toEqual(["curve"]);
+  expect(q).toMatchObject({ cloud: 5, dark: 5 });
+  expect(p).toMatchObject({ arm: 10, shield: 5, fire: 3 });
+  expect(g.stats.pickups).toBe(8);
+});
+
+it("retains shot-specific exclusions without blocking unrelated effects", () => {
+  const { g, b, p } = rally();
+  activate(g, b, "zig");
+  expect(activate(g, b, "power")).toBe(false);
+  expect(activate(g, b, "shield")).toBe(true);
+  expect(activate(g, b, "tiny")).toBe(true);
+  expect(p.queue).toEqual([]);
+  g.wall(b);
+  activate(g, b, "rush");
+  expect(activate(g, b, "arm")).toBe(false);
+  expect(activate(g, b, "big")).toBe(false);
+  expect(b.r).toBe(6);
 });

@@ -114,10 +114,12 @@ function Guide({ tab, setTab }) {
             enters the code and taps Join Room. The host opens the ready screen. Rotate both devices to
             landscape and tap Ready on each. Both players must also agree to resume or rematch.
             <h3>Collect power-ups</h3>The last hitter claims any icon the ball touches. The server owns the
-            opening shot. Q1 and Q2 mark shots saved for a compatible return. Other blocked pickups stay on
-            the court. All effects reset after each point. Pickups refresh in waves every {C.waveSeconds}{" "}
-            seconds of play. The encyclopedia shows each type’s chance per wave with all powers enabled.
-            Common items appear most often and Legendary items are the rarest.
+            opening shot. Defenses and court effects can stack. Giant and Tiny replace each other. Fireball
+            charges stay available when you collect a special shot. Q1 and Q2 mark conflicting shots saved for
+            later returns. Blocked pickups stay on the court. All effects reset after each point. Pickups
+            refresh in waves every {C.waveSeconds} seconds of play. The encyclopedia shows each type’s chance
+            per wave with all powers enabled. Common items appear most often and Legendary items are the
+            rarest.
             <h3>Immersive Mode</h3>Turn it on in Settings to hide secondary controls. Pause to reach settings
             and help.
           </>
@@ -127,10 +129,11 @@ function Guide({ tab, setTab }) {
               <i />
               <i />
             </div>
-            {hint} In local play, stay on your half. In solo play either hand works. Left-handed mode swaps
-            HUD sides.<h3>Single Player & Online</h3>The room host is cyan on the left. The friend is pink on
-            the right. Use the whole court on your own device. Move with W/S, arrows or the mouse. Press Space
-            or click to boost.
+            {hint} In local play, stay on your half. In solo play either hand works. Tap Lefty or Righty
+            during play to swap the controls between sides. Your paddle stays on its side.
+            <h3>Single Player & Online</h3>The room host is cyan on the left. The friend is pink on the right.
+            Use the whole court on your own device. Move with W/S, arrows or the mouse. Press Space or click
+            to boost.
             <h3>Local Multiplayer</h3>P1 moves with W/S and boosts with D. P2 moves with ↑/↓ and boosts with
             ←. Escape pauses. Enter selects.
           </>
@@ -421,6 +424,16 @@ export default function PixelRally() {
       <Icon name={k} />
     </button>
   );
+  const handSwitch = (
+    <button
+      className="pr-hand"
+      title={prefs.left ? "Switch to right-handed mode" : "Switch to left-handed mode"}
+      aria-label={prefs.left ? "Switch to right-handed mode" : "Switch to left-handed mode"}
+      onClick={() => toggle("left")}
+    >
+      {prefs.left ? "Lefty" : "Righty"}
+    </button>
+  );
   const full =
     (!display.installed || display.full) &&
     icon("full", display.full ? "Exit fullscreen" : "Fullscreen", () => display.toggle(explainInstall));
@@ -542,6 +555,7 @@ export default function PixelRally() {
           <>
             <header>
               <Logo />
+              {prefs.immersive && handSwitch}
               <div className="pr-readout">
                 {prefs.immersive && effects[0]}
                 <div className="pr-score" key={game.score.join()}>
@@ -608,7 +622,7 @@ export default function PixelRally() {
                   </span>
                 )}
               </div>
-              <button onClick={() => toggle("left")}>{prefs.left ? "Lefty" : "Righty"}</button>
+              {!prefs.immersive && handSwitch}
               <button
                 onClick={() => {
                   setTab(2);
@@ -777,6 +791,7 @@ export default function PixelRally() {
                     onChange={(e) => set("musicVolume", +e.target.value)}
                   />
                 </section>
+                {handSwitch}
                 {!online && <button onClick={() => show("restart")}>Restart Match</button>}
                 <button onClick={() => show("settings")}>Settings</button>
                 <button

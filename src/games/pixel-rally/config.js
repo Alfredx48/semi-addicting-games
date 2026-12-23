@@ -26,7 +26,6 @@ export const C = {
   stretch: 2,
   maxBalls: 14,
   maxQueue: 2,
-  maxEffects: 4,
   waveSeconds: 6.5,
   waveFade: 0.125,
   waveMin: 2,

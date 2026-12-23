@@ -17,7 +17,13 @@ vi.mock("./audio", () => ({
     unlock: vi.fn(),
     visibility: vi.fn(),
     close: vi.fn(),
-    music: { scene: vi.fn(), follow: vi.fn(), track: () => ({ name: "Test" }), previewing: () => false },
+    music: {
+      update: vi.fn(),
+      scene: vi.fn(),
+      follow: vi.fn(),
+      track: () => ({ name: "Test" }),
+      previewing: () => false,
+    },
   }),
 }));
 
@@ -242,4 +248,30 @@ it("takes two room-code clients from portrait menus through Ready to the same se
   expect(document.querySelectorAll(".pr-court")).toHaveLength(0);
   guest.tap("Ready to resume");
   expect(document.querySelectorAll(".pr-court")).toHaveLength(2);
+});
+
+it.each([true, false])("swaps the HUD during play and from pause, immersive %s", (immersive) => {
+  localStorage.setItem("rally-v1", JSON.stringify({ immersive, left: false }));
+  try {
+    const { container } = render(
+      <MemoryRouter>
+        <PixelRally />
+      </MemoryRouter>,
+    );
+    click(/Single Player/);
+    click(/Endless/);
+    const court = container.querySelector(".pr-court");
+    const button = screen.getByRole("button", { name: "Switch to left-handed mode" });
+    expect(button.closest(immersive ? "header" : "footer")).toBeTruthy();
+    fireEvent.click(button);
+    expect(container.querySelector(".lefty .pr-court")).toBe(court);
+    expect(JSON.parse(localStorage.getItem("rally-v1")).left).toBe(true);
+    click("Pause");
+    click("Switch to right-handed mode");
+    click("Resume");
+    expect(container.querySelector(".lefty")).toBeNull();
+    expect(JSON.parse(localStorage.getItem("rally-v1")).left).toBe(false);
+  } finally {
+    localStorage.removeItem("rally-v1");
+  }
 });

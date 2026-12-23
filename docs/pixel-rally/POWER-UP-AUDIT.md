@@ -19,7 +19,7 @@ I played [Cloud Rally](https://playcloudrally.com/) in guest Classic mode, inclu
 | Curve Kick | Bends at 1.04× and stores a second kick with a ball marker on the paddle. |
 | Decoy | Both balls can score. Blocking both distinct balls leaves one live return and grants three returns with a longer paddle. |
 | Fireball | Three 1.5× returns. Picking it up with a Giant Ball gives that shot an immediate boost instead. |
-| Flashbang | A 1.5-second white veil affects the targeted view. A blinded CPU stops updating its prediction. Shared-screen play covers only the target half. Reduced effects soften the veil. |
+| Flashbang | The 1.5-second flash covers only the human player’s half when the CPU collects it. A blinded CPU stops updating its prediction without flashing the human screen. Local play covers the target half and online play covers the targeted device’s court. Reduced effects soften the veil. |
 | Freezer | Locks movement for one second. |
 | Giant Ball | Enlarges for 3.75 seconds without a speed change. |
 | Hamster Rush | Erratic 1.25× movement for 1.4 seconds, skips pickups and preserves the combo on paddle contact. |
@@ -41,6 +41,14 @@ I played [Cloud Rally](https://playcloudrally.com/) in guest Classic mode, inclu
 | Turtle | Switches directly from 32% to 150% of incoming speed after 1.5 seconds, until returned. |
 | Twin Swords | Five-second blades reach behind the paddle and slice at 1.5×. |
 
+## Combining pickups
+
+In guest Classic rounds I saw Red Shield and Cloud Cover together, an RPG launch with Fireball charges still on the paddle, and a Giant Ball shrink on a Tiny Ball pickup. The reference guide does not specify a global cap or a general queue length.
+
+Pixel Rally now evaluates each pickup against the ball and intended recipient. There is no shared effect limit. Independent timers overlap, including defenses on one paddle and the same effect on opposite sides. The latest size pickup wins. Fireball charges do not block special shots. Sticky can catch on the shield while automatic sword and arm saves still return immediately.
+
+Conflicting shots can wait for two later returns. Magnet can reserve a larger wave. Nested multiball, repeated incapacitation and duplicate timed effects on the same target remain restricted. Hamster Rush ignores pickups, Knuckleball skips steering changes and Sticky launches bypass Hamster Rush. These are Pixel Rally’s rules where exact reference behavior remains uncertain.
+
 ## Limits of the comparison
 
-Decoy growth of 50%, Sticky’s 2.145× launch, the volley spread, blade reach and numerical Power Shot warning thresholds are tuning choices. A final surviving blocked projectile resumes ordinary play. If a volley vanishes entirely, the fallback resumes from center. These details need further side-by-side play. Pixel Rally retains its four-effect safety limit, speed ceiling, impairment recovery, separate three-ball Split Ball, retro art and existing spawn probabilities. No reference code or artwork was imported.
+Decoy growth of 50%, Sticky’s 2.145× launch, the volley spread, blade reach and numerical Power Shot warning thresholds are tuning choices. A final surviving blocked projectile resumes ordinary play. If a volley vanishes entirely, the fallback resumes from center. These details need further side-by-side play. Pixel Rally retains its speed ceiling, impairment recovery, separate three-ball Split Ball, retro art and existing spawn probabilities. No reference code or artwork was imported.

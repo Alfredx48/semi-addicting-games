@@ -2,7 +2,7 @@
 import { paddleHalf, rear, front } from "../../../src/games/pixel-rally/physics";
 import { Match } from "../../../src/games/pixel-rally/engine";
 import { C } from "../../../src/games/pixel-rally/config";
-import { powers } from "../../../src/games/pixel-rally/powers";
+import { powers, tuning } from "../../../src/games/pixel-rally/powers";
 import { activeCount } from "../../../src/games/pixel-rally/compatibility";
 const noop = () => {};
 const mean = (a) => a.reduce((s, n) => s + n, 0) / a.length;
@@ -24,7 +24,17 @@ function monitor() {
   };
   const tracks = new WeakMap();
   function check(g) {
-    if (activeCount(g) > C.maxEffects || g.balls.length > C.maxBalls) metrics.effectFailures++;
+    if (
+      !g.balls.length ||
+      g.balls.length > C.maxBalls ||
+      g.players.some(
+        (p) => p.queue.length > C.maxQueue + C.pickupLimit || !!p.ice + !!p.stun + !!p.broken > 1,
+      ) ||
+      g.balls.some(
+        (b) => (b.big && b.r !== tuning.big) || (b.mini && !b.defended && b.dx * (1 - 2 * b.origin) < 0),
+      )
+    )
+      metrics.effectFailures++;
     for (const b of g.balls) {
       if (
         ![b.x, b.y, b.dx, b.dy, b.speed, b.r].every(Number.isFinite) ||

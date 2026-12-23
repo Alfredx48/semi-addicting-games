@@ -1,7 +1,7 @@
 import { comboBonus, C, random, colors } from "./config";
 import { dir, movePlayers, collide, aim } from "./physics";
 import { defs, powers, items, activate, timers, tuning, resetShot, updateShot } from "./powers";
-import { activeCount, protectedPlayer } from "./compatibility";
+import { protectedPlayer } from "./compatibility";
 import { wave } from "./distribution";
 import { History } from "./history";
 
@@ -264,10 +264,11 @@ export class Match {
     }
     if (p.tap && !b.mini && !autoArm) this.boost(b, i);
     if (!b.mini) {
-      if (p.sticky) {
+      // Blades and the arm return misses automatically. Sticky catches at the paddle or shield.
+      if (p.sticky && !sword && !autoArm) {
         b.hold = "sticky";
         b.wait = tuning.hold;
-      } else if (p.curve && !b.big && activeCount(this) < C.maxEffects) {
+      } else if (p.curve) {
         p.curve = false;
         b.shot = "curve";
         b.mult = defs.curve.speed;

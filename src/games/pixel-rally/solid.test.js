@@ -207,7 +207,7 @@ it("keeps a fiery Hamster Rush assigned to its original fire charge after a boun
   g.hit(b, 0);
   expect(b.owner).toBe(0);
   expect(b.fireOwner).toBe(1);
-  expect(activeCount(g)).toBe(C.maxEffects);
+  expect(activeCount(g)).toBe(4);
 });
 it("resolves pickup growth on a departing shot before publishing the frame", () => {
   const { g, b } = setup(0);
