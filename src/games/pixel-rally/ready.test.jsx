@@ -11,9 +11,10 @@ import ReadyPanel, { OnlineReady } from "./ReadyPanel";
 vi.mock("peerjs", async () => ({ Peer: (await import("../tictactoe/online/fake-peer")).FakePeer }));
 vi.mock("./landscape", () => ({ landscape: vi.fn() }));
 vi.mock("./sprites", () => ({ spriteUrl: () => "/sprite.png" }));
+const sound = vi.hoisted(() => vi.fn());
 vi.mock("./audio", () => ({
   synth: () => ({
-    sound: vi.fn(),
+    sound,
     unlock: vi.fn(),
     visibility: vi.fn(),
     close: vi.fn(),
@@ -295,11 +296,14 @@ it.each([[/Single Player/, /Classic Mode/], [/Local Multiplayer/], [/Online Mult
     const down = screen.getByRole("button", { name: "Decrease winning score" });
     const advance = (ms) => act(() => vi.advanceTimersByTime(ms));
     fireEvent.change(input, { target: { value: "5" } });
+    sound.mockClear();
     fireEvent.pointerDown(up);
     fireEvent.pointerUp(up);
     fireEvent.click(up, { detail: 1 });
     advance(500);
     expect(input.value).toBe("6");
+    expect(sound.mock.calls).toEqual([["press"]]);
+    sound.mockClear();
     fireEvent.pointerDown(down);
     advance(359);
     expect(input.value).toBe("5");
@@ -308,11 +312,15 @@ it.each([[/Single Player/, /Classic Mode/], [/Local Multiplayer/], [/Online Mult
     fireEvent.pointerCancel(down);
     advance(500);
     expect(input.value).toBe("2");
+    expect(sound.mock.calls).toEqual([["press"], ["repeatPress"], ["repeatPress"], ["repeatPress"]]);
     fireEvent.click(down);
+    expect(sound).toHaveBeenLastCalledWith("press");
     expect(down.disabled).toBe(true);
     fireEvent.change(input, { target: { value: "98" } });
+    sound.mockClear();
     fireEvent.pointerDown(up);
     advance(1000);
+    expect(sound.mock.calls).toEqual([["press"], ["repeatPress"]]);
     expect(input.value).toBe("100");
     expect(up.disabled).toBe(true);
     fireEvent.pointerUp(up);

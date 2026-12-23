@@ -69,11 +69,16 @@ export function synth(prefs, changed = () => {}) {
     if (key === "boost" || key === "goal")
       tone(key === "boost" ? 126 : 98, ctx.currentTime, 0.29, prefs.soundVolume * 0.16, "triangle");
     const short = ["wall", "post", "hit"].includes(key);
-    notes[key].forEach((n, i) =>
+    // Fit the same two notes inside the score buttons’ 85 ms repeat interval.
+    const repeat = key === "repeatPress";
+    const notesToPlay = repeat ? notes.press : notes[key];
+    const spacing = repeat ? 0.022 : short ? 0.028 : 0.065;
+    const length = repeat ? 0.055 : short ? 0.095 : 0.16;
+    notesToPlay.forEach((n, i) =>
       tone(
         n * pitch,
-        ctx.currentTime + i * (short ? 0.028 : 0.065),
-        short ? 0.095 : 0.16,
+        ctx.currentTime + i * spacing,
+        length,
         prefs.soundVolume * (short ? 0.05 : 0.062),
         key === "wall" ? "triangle" : "square",
       ),

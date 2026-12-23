@@ -182,7 +182,7 @@ function Guide({ tab, setTab }) {
     </>
   );
 }
-function Setup({ prefs, set, local, start, hosting }) {
+function Setup({ prefs, set, local, start, hosting, sound }) {
   const [value, change] = useState(prefs.target);
   function score(x) {
     change(x);
@@ -205,8 +205,10 @@ function Setup({ prefs, set, local, start, hosting }) {
   function arrow(delta) {
     const up = delta > 0;
     const limit = up ? 100 : 1;
-    function step() {
-      if (prefs.target !== limit) score(Number(prefs.target) + delta);
+    function step(repeating = false) {
+      if (prefs.target === limit) return;
+      score(Number(prefs.target) + delta);
+      sound(repeating ? "repeatPress" : "press");
     }
     function press(e) {
       if (e.button !== 0 || e.isPrimary === false) return;
@@ -214,7 +216,7 @@ function Setup({ prefs, set, local, start, hosting }) {
       e.currentTarget.setPointerCapture?.(e.pointerId);
       step();
       function tick() {
-        step();
+        step(true);
         repeat.current = prefs.target === limit ? null : setTimeout(tick, 85);
       }
       if (prefs.target !== limit) repeat.current = setTimeout(tick, 360);
@@ -230,6 +232,7 @@ function Setup({ prefs, set, local, start, hosting }) {
         onLostPointerCapture={stop}
         onContextMenu={(e) => e.preventDefault()}
         onClick={(e) => {
+          e.stopPropagation(); // Each step already plays its own button sound.
           // Pointer presses already stepped. Keyboard and assistive clicks have no click count.
           if (e.detail === 0) step();
         }}
@@ -739,7 +742,7 @@ export default function PixelRally() {
               screen === "online" && <RoomPanel room={room} setup={() => show("hosting")} />
             )}
             {screen === "hosting" && !display.offline && (
-              <Setup prefs={prefs} set={set} local hosting start={() => room.connect(true)} />
+              <Setup sound={audio.sound} prefs={prefs} set={set} local hosting start={() => room.connect(true)} />
             )}
             {screen === "single" && (
               <div className="pr-choices">
@@ -753,7 +756,7 @@ export default function PixelRally() {
               </div>
             )}
             {["classic", "local"].includes(screen) && (
-              <Setup {...{ prefs, set, start }} local={screen === "local"} />
+              <Setup sound={audio.sound} {...{ prefs, set, start }} local={screen === "local"} />
             )}
             {screen === "help" && <Guide {...{ tab, setTab }} />}
             {screen === "settings" && (

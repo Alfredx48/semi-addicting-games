@@ -274,3 +274,17 @@ it("advances through long matches on the absolute audio grid without accumulatin
   audio.close();
   expect(vi.getTimerCount()).toBe(0);
 });
+
+it("plays both notes of each quick score step and respects muted effects", () => {
+  const { audio, start, prefs } = setup({ sound: true });
+  audio.sound("repeatPress");
+  expect(start.mock.calls).toEqual([[0], [0.022]]);
+  vi.advanceTimersByTime(85);
+  audio.sound("repeatPress");
+  expect(start).toHaveBeenCalledTimes(4);
+  prefs.sound = false;
+  vi.advanceTimersByTime(85);
+  audio.sound("repeatPress");
+  expect(start).toHaveBeenCalledTimes(4);
+  audio.close();
+});
