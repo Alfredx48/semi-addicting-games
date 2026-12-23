@@ -1,5 +1,7 @@
 # Semi-Addicting Games
 
+[![Arcade checks](https://github.com/Alfredx48/semi-addicting-games/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/Alfredx48/semi-addicting-games/actions/workflows/check.yml)
+
 [Open the arcade](https://semi-addicting-games.netlify.app/) · [Play Pixel Rally](https://semi-addicting-games.netlify.app/play/pixel-rally) · [Hangman+](https://semi-addicting-games.netlify.app/play/hangman) · [Tic-Tac-Toe](https://semi-addicting-games.netlify.app/play/tictactoe)
 
 A browser arcade with 16 playable games inspired by the Flash sites we grew up on. No accounts or downloads required.
