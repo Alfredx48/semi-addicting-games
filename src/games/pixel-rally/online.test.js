@@ -124,3 +124,56 @@ it("streams replay and final score, and limits redundant updates", () => {
   expect(guest.history.read(guest.time).balls).toEqual(wire(host).balls);
   expect(guest.score).toEqual([1, 0]);
 });
+
+it("stops at the host position when a delayed guest key release echoes an old target", () => {
+  const host = game(), guest = game();
+  const room = { host: false, send: (m) => applyInput(host, m) };
+  guest.axes[1] = -1;
+  broadcast(room, guest, 0);
+  for (let i = 0; i < 18; i++) host.step();
+  const stopped = host.players[1].y;
+  expect(stopped).toBeLessThan(guest.players[1].target);
+  guest.axes[1] = 0;
+  broadcast(room, guest, 150);
+  for (let i = 0; i < 18; i++) host.step();
+  expect(host.players[1].y).toBe(stopped);
+  guest.players[1].target = 330;
+  broadcast(room, guest, 300);
+  expect(host.players[1].target).toBe(330);
+});
+
+it("sends a held direction again after replay instead of caching ignored input", () => {
+  const guest = game();
+  const room = { host: false, send: vi.fn() };
+  guest.axes[1] = 1;
+  broadcast(room, guest, 0);
+  guest.phase = "replay";
+  guest.axes[1] = -1;
+  broadcast(room, guest, 100);
+  expect(room.send).toHaveBeenCalledTimes(1);
+  guest.phase = "count";
+  broadcast(room, guest, 4000);
+  expect(room.send).toHaveBeenLastCalledWith(expect.objectContaining({ axis: -1 }));
+  expect(room.send).toHaveBeenCalledTimes(2);
+});
+
+it("keeps simultaneous effects, scoring and replay on the same authoritative timeline", () => {
+  const host = game(), guest = game();
+  host.phase = "play";
+  const ball = host.balls[0];
+  ball.owner = 0;
+  for (const id of ["shield", "cloud", "split"]) expect(activate(host, ball, id)).toBe(true);
+  host.history.record(host);
+  expect(acceptFrame(guest, wire(host))).toBe(true);
+  expect(guest.players[0].shield).toBeGreaterThan(0);
+  expect(guest.players[1].cloud).toBeGreaterThan(0);
+  expect(guest.balls).toHaveLength(3);
+  expect(guest.totals[0].pickups).toBe(3);
+  for (const shot of guest.balls) host.scoreGoal(1, shot);
+  while (host.phase === "goal") host.step();
+  const frame = wire(host);
+  expect(acceptFrame(guest, frame)).toBe(true);
+  expect(guest.history.read(guest.time).balls).toEqual(frame.balls);
+  expect(guest.score).toEqual([1, 0]);
+  expect(guest.stats.goals).toBe(1);
+});

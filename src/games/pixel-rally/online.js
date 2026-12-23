@@ -112,7 +112,9 @@ export function applyInput(g, m) {
   if (m.type === "boost") g.tap(1);
   if (m.type === "input" && [-1, 0, 1].includes(m.axis) && sane(m.y)) {
     g.axes[1] = m.axis;
-    g.players[1].target = clamp(m.y, 0, C.height);
+    // A delayed key release carries a stale guest position. Stop where
+    // the host actually moved the paddle, while preserving pointer targets.
+    g.players[1].target = m.release === true && !m.axis ? g.players[1].y : clamp(m.y, 0, C.height);
   }
 }
 
@@ -124,11 +126,18 @@ export function broadcast(room, g, now) {
     room.phase = g.phase;
     room.send(snapshot(g));
   } else {
+    // Inputs during playback are ignored by the host. Don't cache them as
+    // delivered or a held key can be lost at the next serve.
+    if (g.phase !== "count" && g.phase !== "play") {
+      room.axis = undefined;
+      return;
+    }
     const axis = g.axes[1],
       y = g.players[1].target;
     if (room.axis === axis && (axis || room.y === y)) return;
+    const release = !!room.axis && !axis;
     room.axis = axis;
     room.y = y;
-    room.send({ type: "input", axis, y });
+    room.send({ type: "input", axis, y, release });
   }
 }
