@@ -1,8 +1,11 @@
 const EMOJI = { X: '❌', O: '⭕', '': '⬜' };
 
-// "Impossible" is only literally true on 3×3; the bigger boards use a deep search that can be beaten
-export function difficultyLabel(difficulty, size = 3) {
-	if (difficulty === 'impossible' && size > 3) return 'Hard';
+// Keep the saved difficulty key stable across rule and board changes.
+export function difficultyLabel(difficulty, size = 3, rules = 'classic') {
+	if (difficulty === 'impossible') {
+		if (size > 3 || rules === 'orbit') return 'Hard';
+		if (rules === 'endless') return 'Perfect';
+	}
 	return difficulty[0].toUpperCase() + difficulty.slice(1);
 }
 
@@ -17,7 +20,7 @@ export function boardEmoji(cells) {
 // A short, shareable summary of a finished game
 export function resultText({ result, vsAi, human, difficulty, rules, size, cells, url }) {
 	const where = `${rules === 'endless' ? ' in Endless mode' : rules === 'orbit' ? ' in Orbit mode' : ''} ⭕❌${size > 3 ? ` (${size}×${size})` : ''}`;
-	const ai = `${difficultyLabel(difficulty, size)} TicTacToe AI`;
+	const ai = `${difficultyLabel(difficulty, size, rules)} TicTacToe AI`;
 	let headline;
 	if (!result.player) headline = vsAi ? `I held the ${ai} to a draw${where}` : `Our TicTacToe game ended in a draw${where}`;
 	else if (!vsAi) headline = `${result.player} won a game of 2-player TicTacToe${where}`;

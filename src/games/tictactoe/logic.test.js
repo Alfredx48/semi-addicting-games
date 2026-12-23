@@ -351,3 +351,36 @@ describe('the AI on bigger boards', () => {
 		expect(nextPlayer(Array(16).fill(''))).toBe('X');
 	});
 });
+
+describe('Impossible 3×3 Classic', () => {
+	it.each(['X', 'O'])('never loses to any human playing %s, including every randomized tie', (human) => {
+		const cells = Array(9).fill('');
+		const replies = new Map();
+		function visit(turn) {
+			const result = getOutcome(cells, turn);
+			if (result) {
+				if (result.player === human) throw Error('Human win: ' + cells.join(' '));
+				return 1;
+			}
+			let choices = emptyCells(cells);
+			if (turn !== human) {
+				const key = cells.map(mark => mark || '.').join('');
+				if (!replies.has(key)) {
+					const best = perfectMoves(cells, turn);
+					const actual = best.map((_, i) => chooseMove(cells, 'impossible', () => (i + 0.5) / best.length, turn));
+					expect(actual).toEqual(best);
+					replies.set(key, actual);
+				}
+				choices = replies.get(key);
+			}
+			let sequences = 0;
+			for (const index of choices) {
+				cells[index] = turn;
+				sequences += visit(other(turn));
+				cells[index] = '';
+			}
+			return sequences;
+		}
+		expect(visit('X')).toBe(human === 'X' ? 5024 : 9552);
+	});
+});

@@ -62,3 +62,11 @@ describe('resultText', () => {
 		expect(resultText({ ...base, vsAi: false, result: draw })).toMatch(/^Our TicTacToe game ended in a draw/);
 	});
 });
+
+it('shares the same top-level names as the rules selector', () => {
+	for (const [rules, label] of [['classic', 'Impossible'], ['endless', 'Perfect'], ['orbit', 'Hard']]) {
+		expect(difficultyLabel('impossible', 3, rules)).toBe(label);
+		expect(resultText({ vsAi: true, human: 'X', difficulty: 'impossible', rules, size: 3,
+			cells: cells('XXXOO....'), result: win, url })).toContain(`the ${label} TicTacToe AI`);
+	}
+});

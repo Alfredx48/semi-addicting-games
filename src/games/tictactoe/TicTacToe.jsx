@@ -9,6 +9,7 @@ import { shareResult } from "../../lib/share";
 import { playSound } from "../../lib/sound";
 import { load, save } from "../../lib/storage";
 import { cellsFromMoves, chooseMove, evaluateMoves, getOutcome, getResult, movesFromEvents, other, SIZES } from "./logic";
+import { chooseEndlessMove, evaluateEndlessMoves } from "./endless";
 import { chooseOrbitMove, orbitOutcome } from "./orbit";
 import { difficultyLabel, resultText } from "./shareText";
 import Mark from "./Mark.jsx";
@@ -28,10 +29,10 @@ const MODES = [
   { value: "online", label: "Online", title: "Play a friend on another device" },
 ];
 // Only 3×3 can be solved, so on the bigger boards the top level is honestly just "Hard"
-const difficulties = (size, orbit = false) =>
+const difficulties = (size, rules) =>
   ["easy", "medium", "impossible"].map((value) => ({
     value,
-    label: orbit && value === "impossible" ? "Hard" : difficultyLabel(value, size),
+    label: difficultyLabel(value, size, rules),
   }));
 const BOARDS = SIZES.map((size) => ({
   value: size,
@@ -127,9 +128,8 @@ export default function TicTacToe({ onScore }) {
   const hintsShown = hints && !orbit && size === 3 && !replay && !outcome && !aiNext;
   const hintValues = useMemo(() => {
     if (!hintsShown) return [];
-    const values = evaluateMoves(cells, turn);
-    return endless ? values.map((v) => (v === "draw" ? null : v)) : values;
-  }, [hintsShown, cells, turn, endless]);
+    return endless ? evaluateEndlessMoves(moves) : evaluateMoves(cells, turn);
+  }, [hintsShown, cells, moves, turn, endless]);
 
   useEffect(() => {
     if (hintValues.length) setHintsUsed(true);
@@ -197,7 +197,9 @@ export default function TicTacToe({ onScore }) {
     const timer = setTimeout(() => {
       const move = orbit
         ? chooseOrbitMove(cells, turn, difficulty, (placements + 1) % 2 === 0)
-        : chooseMove(cells, difficulty, Math.random, turn);
+        : endless && size === 3 && difficulty === "impossible"
+          ? chooseEndlessMove(moves)
+          : chooseMove(cells, difficulty, Math.random, turn);
       if (move !== null && move !== undefined) place(move, turn);
     }, AI_DELAY_MS + Math.random() * 250);
     return () => clearTimeout(timer);
@@ -296,7 +298,7 @@ export default function TicTacToe({ onScore }) {
         result,
         vsAi,
         human,
-        difficulty: orbit && difficulty === "impossible" ? "hard" : difficulty,
+        difficulty,
         rules,
         size,
         cells,
@@ -371,7 +373,7 @@ export default function TicTacToe({ onScore }) {
         </button>
         {vsAi && (
           <div className="ttt-difficulty">
-            <Segmented label="Difficulty" options={difficulties(size, orbit)} value={difficulty} onChange={changeSetting(setDifficulty)} />
+            <Segmented label="Difficulty" options={difficulties(size, rules)} value={difficulty} onChange={changeSetting(setDifficulty)} />
           </div>
         )}
         {/* On wide screens these sit in the row with the rest; on phones they fold away */}
@@ -391,7 +393,9 @@ export default function TicTacToe({ onScore }) {
       )}
       {endless && (
         <p className="ttt-rule-note" role="status">
-          <strong>∞ Endless</strong> · No draws: when nobody can win, the oldest mark fades away and play goes on.
+          <strong>∞ Endless</strong> · When nobody can win, the oldest mark fades and play goes on.
+          {vsAi && size === 3 && difficulty === "impossible" &&
+            " With perfect play, X can force a win."}
         </p>
       )}
 

@@ -152,7 +152,7 @@ export function perfectMoves(cells, me = nextPlayer(cells)) {
 
 // What perfect play leads to if `me` (the player to move) takes each empty cell: 'win', 'draw' or 'loss'
 // for `me`, and null for taken cells. Only 3×3 boards can be solved exactly, so others get all nulls.
-// It always assumes standard rules, so in endless mode it describes the current board as if it were classic.
+// Endless uses its own history-aware evaluator in endless.js.
 export function evaluateMoves(cells, me = nextPlayer(cells)) {
 	const values = Array(cells.length).fill(null);
 	if (cells.length !== 9 || getResult(cells)) return values;
