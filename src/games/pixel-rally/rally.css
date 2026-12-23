@@ -1333,7 +1333,7 @@ body:has(.rally) :is(.site-header, .site-footer) {
 .rally .pr-panel:has(.pr-tips) {
   overflow: auto;
 }
-@media (orientation: portrait), (max-width: 580px) {
+@media (orientation: portrait) {
   .rally .pr-tips {
     display: block;
     font-size: 14px;
@@ -1342,4 +1342,7 @@ body:has(.rally) :is(.site-header, .site-footer) {
     margin-top: 0.45em;
     width: 100%;
   }
+}
+.rally .pr-local:has(.pr-tips) .pr-grid {
+  min-height: 7.5em;
 }

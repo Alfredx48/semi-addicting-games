@@ -65,7 +65,7 @@ export function openRoom(code, handlers, load = () => import("peerjs")) {
     }
     connection = link;
     deadline();
-    link.on("close", () => fail("Your opponent disconnected."));
+    link.on("close", () => fail("Your opponent disconnected. Create a new room to play again."));
     link.on("error", () => fail("Connection lost. Try a new room."));
     link.on("open", () => {
       if (!host) send({ type: "join" });
@@ -91,7 +91,7 @@ export function openRoom(code, handlers, load = () => import("peerjs")) {
           else send({ type: "ping" });
         }, 1500);
         handlers.connected();
-      } else if (message.type === "bye") fail("Your opponent left the room.");
+      } else if (message.type === "bye") fail("Your opponent left the room. Create a new room to play again.");
       else if (message.type !== "ping") handlers.receive(message);
     });
   }
