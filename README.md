@@ -1,21 +1,44 @@
 # Semi-Addicting Games
 
-Free browser games, in honor of the flash game sites we grew up on.
-First built in 2022 by Alfred, Cameron and John as a Phase 1 project; rebuilt in 2026.
+[Open the arcade](https://semi-addicting-games.netlify.app/) · [Play Pixel Rally](https://semi-addicting-games.netlify.app/play/pixel-rally) · [Hangman+](https://semi-addicting-games.netlify.app/play/hangman) · [Tic-Tac-Toe](https://semi-addicting-games.netlify.app/play/tictactoe)
 
-Live: https://semi-addicting-games.netlify.app/
-
-```bash
-npm install
-npm run dev
-npm test
-```
-
-See [ROADMAP.md](ROADMAP.md) for the 15-game plan. The 2022 version is tagged `v1-classic`.
+A browser arcade with 16 playable games inspired by the Flash sites we grew up on. No accounts or downloads required.
 
 ## Pixel Rally
 
-Use Node 22.12+ and npm. From the project root run `npm install`, then `npm run dev`.
+[![Pixel Rally's neon court during a Classic match](public/pixel-rally-gameplay.jpg)](https://semi-addicting-games.netlify.app/play/pixel-rally)
+
+Defend your net, time a boost and send the ball past your opponent. Play against the CPU, share a screen or invite a friend online. The last player to hit the ball collects the icons it touches. There are 28 power-ups. Compatible effects stack, while conflicting shots can wait for a later return.
+
+| Single Player | Instant replay |
+| --- | --- |
+| ![Mode selection and quick controls](docs/pixel-rally/showcase/desktop-tips.jpg) | ![Replay camera following a shot toward the pink net](docs/pixel-rally/showcase/replay.jpg) |
+
+### How the arcade works
+
+- **Routing and discovery** — [The registry](src/games/registry.js) supplies the catalog, category filters and lazy game components. React Router opens the selected game. Pixel Rally uses its own fullscreen interface. Vite generates a separate HTML entry for direct links so social crawlers receive the game image, title and canonical URL without executing JavaScript.
+- **Simulation and rendering** — [Match](src/games/pixel-rally/engine.js) advances in fixed 1/120-second steps. [Physics](src/games/pixel-rally/physics.js) resolves paddle and goal contacts in court coordinates. The renderer projects that state onto an angled canvas. [Compatibility rules](src/games/pixel-rally/compatibility.js) decide whether a pickup applies, waits or stays on court.
+- **Online synchronization** — [Room setup](src/games/pixel-rally/useRoom.js) tracks both screens and requires two Ready votes for each start or resume. The host runs physics and random pickup rolls. The guest sends input changes over a reliable WebRTC data channel. [Snapshots](src/games/pixel-rally/online.js) carry positions, scores, effects and statistics. The host throttles ordinary frames to at most 30 per second, sends phase changes immediately when possible and skips intermediate frames under backpressure. The guest validates incoming state before applying it.
+- **Instant replay** — [A circular history buffer](src/games/pixel-rally/history.js) samples every other simulation step, including ball trails and net impact. The camera reads earlier frames in slow motion. Online, the host streams the selected frames so the guest sees the same goal without simulating the shot again.
+- **Offline and audio** — A [service worker](src/sw.js) precaches the build for solo and same-device play. The [original soundtrack](docs/pixel-rally/soundtrack/README.md) uses Web Audio synthesis and adds layers during longer rallies.
+
+### Original school project
+
+Alfred, Cameron and John built the first version together in 2022 as a Phase 1 school project. The [original source and history](https://github.com/Alfredx48/semi-addicting-games/tree/v1-classic) show John's Hangman implementation, Cameron's homepage, styling and Tic-Tac-Toe work, and Alfred's initial app setup, reviews, Tic-Tac-Toe fixes and deployment routing. The 2026 rebuild expanded that arcade. The [roadmap](ROADMAP.md) tracks the games and their origins.
+
+### Development and tests
+
+```bash
+npm ci
+npm run dev
+npm test -- --run
+npm run build
+npm run preview
+```
+
+Vitest covers game rules across the arcade. Pixel Rally tests include solid paddle contacts, scoring, power-up combinations, replay history, audio scheduling, button holds, room state and disconnects. The catalog tests compare the documented counts with the game and power definitions. See the [two-session audit and desktop/mobile comparisons](docs/pixel-rally/showcase/README.md) for manual checks and limitations.
+
+Use Node 22.12+ and npm from the project root.
 Open [Pixel Rally](http://localhost:5173/play/pixel-rally) or select it on the arcade home page.
 Use the port Vite prints if 5173 is busy. The game runs entirely in the browser.
 Preferences and Classic / Local setup share the local storage key `rally-v1`.
@@ -24,7 +47,7 @@ Preferences and Classic / Local setup share the local storage key `rally-v1`.
 
 - Slide one finger vertically anywhere on the court. Keep it down and tap with a second finger as the ball hits your paddle. In local play each player uses their own half.
 - Solo accepts mouse movement, W/S or arrows. Boost with click or Space. In local matches use W/S and D on the left, and ↑/↓ and ← on the right. Escape pauses or resumes.
-- Pass the ball through the net. The rest of the wall is solid. The server owns pickups until the first return. Set Disable All for a plain match. Endless uses all items and advances after each first-to-five win.
+- Pass the ball through the net. The rest of the wall is solid. The player serving owns pickups until the first return. Set Disable All for a plain match. Endless uses all items and advances after each first-to-five win.
 - Pickups refresh every 6.5 seconds of play. Paddle Shrink shortens the opposing paddle for five seconds. Consecutive timed front returns add 2.5% per extra hit, capped at 20%. A missed front return window or goal breaks the streak. Immersive Mode starts on by default for touch-first devices. Pause and open Settings to change it. Saved choices take priority. Colored combo badges show each streak. The bar under each timed power shows its remaining duration.
 - Results compare each player separately. Shot speed uses court units per second. Longest rally counts returns. Endless totals cover the entire run.
 
@@ -40,7 +63,7 @@ Preferences and Classic / Local setup share the local storage key `rally-v1`.
 Run `npm test -- --run` for the whole arcade or `npm test -- --run src/games/pixel-rally` for this game.
 Run `npm run build`, then `npm run preview` to check the production bundle.
 Deploy the repository as a Vite project with build command `npm run build` and output folder `dist`.
-Netlify uses the existing `netlify.toml` fallback. On Vercel add a rewrite from `/(.*)` to `/index.html` for client-side routes. Check a direct reload of `/play/pixel-rally` after deployment.
+Netlify uses the existing `netlify.toml` fallback. On other hosts rewrite `/play/pixel-rally` to `/pixel-rally.html` before falling back to `/index.html` for other client-side routes. Check a direct reload of `/play/pixel-rally` after deployment.
 
 ### Tune or extend the game
 
@@ -59,7 +82,7 @@ The opening speed is 490 court units per second. A straight serve takes about 0.
 
 ### Pixel Rally online rooms
 
-On the first device, choose **Online Multiplayer → Create Room**, select the score and power-ups, and confirm **Create Room**. Share the six-character code or use **Copy invite link**. On the second device, enter the code under **Online Multiplayer**, or open the invite, then choose **Join Room**. The host selects **Start Match**.
+On the first device, choose **Online Multiplayer → Create Room**, select the score and power-ups, and confirm **Create Room**. Share the six-character code or use **Copy invite link**. On the second device, enter the code under **Online Multiplayer**, or open the invite, then choose **Join Room**. The host selects **Start Match**. Turn both screens to landscape and tap **Ready** on each.
 
 The host controls the cyan left paddle and the friend controls the pink right paddle. Both use solo controls across their own screen. Either player can pause or skip a replay. Both must agree to resume or rematch. The host controls the replay setting and runs the simulation.
 

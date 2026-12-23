@@ -16,16 +16,16 @@ lives on `main`, which is what Netlify deploys.
 - **Old links** (`/hangman`, `/tic_tac_toe`, `/workinprogress`) still work.
 - **Unbuilt games** open the Construction Zone, cats included.
 
-## The 15 games
+## Arcade catalog
 | # | Game | Category | From | Status |
 |---|------|----------|------|--------|
 | 1 | Hangman+ | Classics | 2022 original, remastered | ✅ |
-| 2 | Tic-Tac-Toe | Classics | 2022 original, now the full portfolio version | ✅ main game (Ultimate and Online next) |
+| 2 | Tic-Tac-Toe | Classics | 2022 original, now the full portfolio version | ✅ including Online |
 | 3 | Neon Snake | Arcade | new | ✅ |
-| 4 | Brick Drop (falling blocks) | Puzzle | new | |
-| 5 | Night Swarm (bullet heaven roguelite) | Action | new | ✅ |
+| 4 | Brick Drop | Puzzle | new | ✅ |
+| 5 | Night Swarm | Action | new | ✅ |
 | 6 | Neon Ricochet | Action | portfolio | ✅ |
-| 7 | Memory Match | Puzzle | portfolio | |
+| 7 | Memory Match | Puzzle | portfolio | ✅ |
 | 8 | Rock Paper Scissors Sim | Toys | portfolio | ✅ |
 | 9 | Living Garden | Toys | portfolio | ✅ |
 | 10 | Cave Flyer | Arcade | new | ✅ |
@@ -34,6 +34,7 @@ lives on `main`, which is what Netlify deploys.
 | 13 | Minefield | Puzzle | new | ✅ |
 | 14 | Type Defense | Action | new | ✅ |
 | 15 | Tower Defense Lite | Strategy | new | ✅ |
+| 16 | Pixel Rally | Arcade | new | ✅ including Online |
 
 ## Build order
 The plan as agreed in chat; ✅ marks what's built on the `v2` branch.
@@ -42,7 +43,7 @@ The plan as agreed in chat; ✅ marks what's built on the `v2` branch.
    - Snake upgrade ✅ Walls/Wrap modes with a best score each, four power-ups (Slow-mo, Ghost,
      Double points, Shrink), sounds, touch d-pad, smooth glowing body, pause on tab switch.
    - Memory Match ✅ ported: Classic, Drift, Daily, Time Attack.
-2. ✅ Hand-drawn SVG art for all 15 tiles. (Reviews on Supabase were built, then removed.)
+2. ✅ Hand-drawn SVG art for the original v2 tiles. (Reviews on Supabase were built, then removed.)
 3. ✅ **Brick Drop:** 7 pieces, hold, ghost piece, next queue, levels, and a Panic mode with
    rising rows. Its own name and look (no "Tetris" name, logo or trade dress).
 4. ✅ **Go live:** `v2` merged into `main`. Still to do: shut down the 2022 reviews server on Render.

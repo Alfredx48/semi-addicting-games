@@ -1,6 +1,6 @@
 # Pixel Rally power-up comparison
 
-I played [Cloud Rally](https://playcloudrally.com/) in guest Classic mode, including isolated Decoy, Mega Swarm and Power Shot rounds and a mixed selection. I compared the in-game guide for all 27 powers with Pixel Rally’s simulation, renderer and controls. The table describes Pixel Rally after the changes. Live observations are identified separately below. Guide rules alone cannot establish exact trajectories or internal thresholds.
+I played [Cloud Rally](https://playcloudrally.com/) in guest Classic mode, including isolated Decoy, Mega Swarm and Power Shot rounds and a mixed selection. I compared Cloud Rally’s guide for its 27 powers with Pixel Rally’s simulation, renderer and controls. Pixel Rally also has Split Ball. The table covers the shared powers. Live observations are identified separately below. Guide rules alone cannot establish exact trajectories or internal thresholds.
 
 ## What worked well in play
 
