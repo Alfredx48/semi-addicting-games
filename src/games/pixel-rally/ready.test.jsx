@@ -343,3 +343,23 @@ it("shows quick controls before play and remembers dismissal across modes and re
   click(/Local Multiplayer/);
   expect(screen.queryByLabelText("Quick start")).toBeNull();
 });
+
+it("keeps the pause music toggle independent of the volume at both ends", () => {
+  render(
+    <MemoryRouter>
+      <PixelRally />
+    </MemoryRouter>,
+  );
+  click(/Single Player/);
+  click(/Endless/);
+  click("Pause");
+  const music = within(screen.getByRole("region", { name: "Match music" }));
+  const slider = music.getByRole("slider", { name: "Music volume" });
+  for (const value of ["0", "1"]) {
+    fireEvent.change(slider, { target: { value } });
+    click("Music on");
+    expect(slider.value).toBe(value);
+    click("Music off");
+    expect(slider.value).toBe(value);
+  }
+});

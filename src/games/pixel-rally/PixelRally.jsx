@@ -852,18 +852,20 @@ export default function PixelRally() {
                   <button onClick={() => audio.music.skip(1)} aria-label="Next Track" title="Next Track">
                     ▶▶
                   </button>
-                  <button className="radio-toggle" aria-pressed={prefs.music} onClick={() => toggle("music")}>
-                    Music {prefs.music ? "on" : "off"}
-                  </button>
-                  <input
-                    aria-label="Music volume"
-                    type="range"
-                    min="0"
-                    max="1"
-                    step=".05"
-                    value={prefs.musicVolume}
-                    onChange={(e) => set("musicVolume", +e.target.value)}
-                  />
+                  <div className="pr-volume">
+                    <button aria-pressed={prefs.music} onClick={() => toggle("music")}>
+                      Music {prefs.music ? "on" : "off"}
+                    </button>
+                    <input
+                      aria-label="Music volume"
+                      type="range"
+                      min="0"
+                      max="1"
+                      step=".05"
+                      value={prefs.musicVolume}
+                      onChange={(e) => set("musicVolume", +e.target.value)}
+                    />
+                  </div>
                 </section>
                 {handSwitch}
                 {!online && <button onClick={() => show("restart")}>Restart Match</button>}

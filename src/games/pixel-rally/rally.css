@@ -1100,18 +1100,19 @@ body:has(.rally) :is(.site-header, .site-footer) {
   background: #211b47;
   color: var(--pr-a);
 }
-.rally .pr-radio input {
-  grid-column: 1/-1;
-  grid-row: 2;
-  justify-self: end;
-  max-width: calc(100% - 7.6em);
-  min-width: 0;
-  width: 100%;
+.rally .pr-volume {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: max(12px, 0.85em);
 }
-.rally .pr-radio .radio-toggle {
-  grid-column: 1/-1;
-  grid-row: 2;
-  justify-self: start;
+.rally .pr-volume input[type="range"] {
+  width: 100%;
+  margin: 0;
+}
+.rally .pr-radio .pr-volume > :is(button, input) {
+  min-height: 44px;
 }
 .rally .pr-radio button {
   min-height: 32px;
