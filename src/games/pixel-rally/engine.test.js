@@ -25,7 +25,7 @@ describe("pickup behavior", () => {
       expect(g.stats.pickups).toBe(1);
       switch (d.id) {
         case "fake":
-          expect(g.balls.filter((x) => x.fake)).toHaveLength(2);
+          expect(g.balls.filter((x) => !x.fake && x.decoyTarget === 1)).toHaveLength(2);
           break;
         case "swarm":
         case "mega":
@@ -68,8 +68,9 @@ describe("pickup behavior", () => {
         case "power":
         case "rocket":
         case "stun":
-          expect(b.hold).toBe(d.id);
-          run(g, Math.ceil(120 * d.time) + 2);
+          if (d.id === "power") expect(b.hold).toBeFalsy();
+          else expect(b.hold).toBe(d.id);
+          run(g, Math.ceil(120 * b.wait) + 2);
           expect(b.dx).toBeGreaterThan(0);
           expect(b.speed).toBeGreaterThan(C.speed);
           if (d.id === "corner") expect(b.x).toBeLessThan(140);
@@ -172,7 +173,7 @@ it("holds timers while paused, banks conflicting attacks, and permits defense", 
   expect(g.players[1].ice).toBe(1);
   expect(b.shot).toBe("boom");
   g.hit(b, 0);
-  expect(b.hold).toBe("power");
+  expect(b.shot).toBe("power");
 });
 it("uses different CPU reaction and speed limits", () => {
   const speeds = [],

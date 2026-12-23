@@ -6,7 +6,7 @@
   "start_url": "/play/pixel-rally",
   "scope": "/play/pixel-rally",
   "display": "fullscreen",
-  "orientation": "landscape",
+  "orientation": "any",
   "background_color": "#080721",
   "theme_color": "#100d30",
   "icons": [

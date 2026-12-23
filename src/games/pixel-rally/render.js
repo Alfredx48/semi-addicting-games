@@ -235,7 +235,7 @@ export function render(canvas, game) {
       rect(X(edge, y) - 10, Y(y) - 5, 20, 10, "#fff");
       glow("", 0);
     }
-    if (impact === null && (p.dark || p.flash)) {
+    if (impact === null && p.dark) {
       const gradient = c.createRadialGradient(
         X(face(g, i), p.y),
         Y(p.y),
@@ -245,7 +245,7 @@ export function render(canvas, game) {
         185,
       );
       gradient.addColorStop(0, "#0000");
-      gradient.addColorStop(1, p.flash ? (prefs.reduced ? "#fff3" : "#ffeeddac") : "#030214df");
+      gradient.addColorStop(1, "#030214df");
       poly(
         [
           [edge, 0],
@@ -311,8 +311,8 @@ export function render(canvas, game) {
         const u = j / 6 - 1;
         return [face(g, i) + s * shieldDepth(u * shieldReach(p), p), p.y + u * shieldReach(p)];
       });
-      glow(color, 13);
-      poly(guard, color, 9);
+      glow(defs.shield.color, 13);
+      poly(guard, defs.shield.color, 9);
       glow("", 0);
       poly(guard, "#fff", 3);
     }
@@ -332,21 +332,40 @@ export function render(canvas, game) {
     const x = face(g, i) + s * (C.depth - width / 2),
       px = X(x, p.y);
     if (p.swords)
-      for (const sign of [-1, 1])
+      for (const sign of [-1, 1]) {
+        const tip = p.y + sign * (paddleHalf(p) + 42);
+        poly(
+          [
+            [x, p.y + sign * paddleHalf(p)],
+            [x - s * 36, tip],
+          ],
+          defs.swords.color,
+          6,
+        );
         sprite(
           "swords",
           X(x, p.y + sign * (paddleHalf(p) + 23)),
           Y(p.y + sign * (paddleHalf(p) + 23 + (prefs.motion ? 0 : Math.sin(t * 8) * 3))),
           6,
         );
-    paddle(
-      x,
-      p.y,
-      paddleHalf(p),
-      p.ice ? "#91bfff" : p.stun ? "#ffde46" : p.shrink ? "#ff82d7" : color,
-      width,
-    );
+      }
+    const tint = p.ice
+      ? "#91bfff"
+      : p.stun
+        ? "#ffde46"
+        : p.shrink
+          ? "#ff82d7"
+          : p.grow
+            ? defs.fake.color
+            : color;
+    const half = paddleHalf(p);
+    if (p.linked) {
+      paddle(x, p.y - half / 2 - 2, half / 2 - 2, tint, width);
+      paddle(x, p.y + half / 2 + 2, half / 2 - 2, tint, width);
+      rect(px - 4, Y(p.y) - 4, 8, 8, "#fff");
+    } else paddle(x, p.y, half, tint, width);
     if (p.ice || p.stun) sprite(p.ice ? "ice" : "stun", px, Y(p.y), 4);
+    if (p.sticky) sprite("sticky", px, Y(p.y), 3);
     if (p.curve) sprite("curve", px, Y(p.y), 3);
     if (p.boost) {
       const length = paddleHalf(p);
@@ -391,17 +410,24 @@ export function render(canvas, game) {
     const x = X(b.x, b.y),
       y = Y(b.y),
       r = b.r,
-      col = b.fire
-        ? "#ff781f"
-        : b.boosted
-          ? colors[b.owner]
-          : b.shot === "power"
-            ? "#ffed4a"
-            : b.shot === "zig"
-              ? "#fff"
-              : g.players[1 - b.owner].ice
-                ? "#8beaff"
-                : defs[b.shot]?.color || "#ffffff";
+      col =
+        b.shieldHit && b.boosted
+          ? defs.shield.color
+          : b.mini
+            ? (defs[b.extra]?.color ?? "#fff")
+            : b.decoyTarget != null
+              ? defs.fake.color
+              : b.fire
+                ? "#ff781f"
+                : b.boosted
+                  ? colors[b.owner]
+                  : b.shot === "power"
+                    ? defs.power.color
+                    : b.shot === "zig"
+                      ? "#fff"
+                      : g.players[1 - b.owner].ice
+                        ? "#8beaff"
+                        : defs[b.shot]?.color || "#ffffff";
     if (b.hold) {
       c.setLineDash([10, 10]);
       poly(
@@ -413,6 +439,13 @@ export function render(canvas, game) {
         3,
       );
       c.setLineDash([]);
+      if (b.hold === "power") {
+        c.beginPath();
+        c.arc(x, y, r + 8, -Math.PI / 2, (Math.PI * 2 * b.wait) / defs.power.time - Math.PI / 2);
+        c.lineWidth = 4;
+        c.strokeStyle = defs.power.color;
+        c.stroke();
+      }
       label(
         b.hold === "sticky" ? (b.wait > C.stickyHold - C.stickyDelay ? "AIM" : "FIRE") : "!",
         x,
@@ -435,7 +468,7 @@ export function render(canvas, game) {
     c.globalAlpha = 1;
     glow(col, dim ? 0 : 14);
     if (dim) c.globalAlpha = 0.58;
-    if (b.fire && !prefs.motion && !prefs.reduced && impact === null) {
+    if (!dim && b.fire && !prefs.motion && !prefs.reduced && impact === null) {
       for (let j = 1; j < 7; j++)
         rect(
           x - b.dx * (r + j * 4) - 3,
@@ -445,7 +478,7 @@ export function render(canvas, game) {
           j % 2 ? "#ff6723" : "#ffdc32",
         );
     }
-    if (["rush", "boom", "curve", "zig", "slow", "rocket", "stun"].includes(b.shot)) {
+    if (!dim && ["rush", "boom", "curve", "zig", "slow", "rocket", "stun"].includes(b.shot)) {
       c.save();
       c.translate(x, y);
       if (!prefs.motion && ["boom", "curve", "zig"].includes(b.shot)) c.rotate(t * 10);
@@ -453,7 +486,11 @@ export function render(canvas, game) {
       sprite(b.shot, 0, 0, r * 0.31, prefs.motion ? 0 : Math.floor(t * 8) % 4);
       c.restore();
     } else {
-      const shade = dim ? "#63bb96" : b.boosted || b.fire || b.shot === "power" ? col : "#b1bfe4";
+      const shade = dim
+        ? "#63bb96"
+        : b.mini || b.decoyTarget != null || b.boosted || b.fire || b.shot === "power"
+          ? col
+          : "#b1bfe4";
       const core = dim ? "#92ffc0" : "#fff";
       rect(x - r, y - 0.5 * r, 2 * r, r, shade);
       glow("", 0);
@@ -505,6 +542,17 @@ export function render(canvas, game) {
     label(msg, w / 2, h / 2 - 32, 45 + (prefs.motion ? 0 : 7 * (game.time % 1)), color);
   }
   c.restore();
+  if (phase === "play") {
+    g.players.forEach((p, i) => {
+      const local = game.mode === "local";
+      if (!p.flash || (!local && i !== Number(!!game.guest))) return;
+      c.save();
+      c.globalAlpha = (prefs.reduced || prefs.motion ? 0.28 : 0.98) * Math.min(1, p.flash / 0.35);
+      c.fillStyle = "#fff";
+      c.fillRect(local ? (i * W) / 2 : 0, 0, local ? W / 2 : W, H);
+      c.restore();
+    });
+  }
 }
 export function indicators(g) {
   return g.players.map((p, i) => {
@@ -523,6 +571,7 @@ export function indicators(g) {
         else if (key === "stun") add("stun", p[key], tuning.stun);
         else add(key, p[key]);
       }
+    if (p.grow) add("fake", "×" + p.grow);
     if (p.fire) add("fire", "×" + p.fire);
     if (p.curve) add("curve", "×1");
     for (const b of g.balls) {
@@ -538,7 +587,9 @@ export function indicators(g) {
     const extra = g.balls.find((b) => (b.origin ?? b.owner) === i && b.extra);
     if (extra) add(extra.extra, extra.life || "");
     if (g.long) add("long", g.long);
-    p.queue.forEach((id, j) => add(id, "Q" + (j + 1)));
+    p.queue
+      .slice(0, 2)
+      .forEach((id, j) => add(id, j && p.queue.length > 2 ? "+" + (p.queue.length - 1) : "Q" + (j + 1)));
     return entries;
   });
 }

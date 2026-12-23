@@ -1,6 +1,6 @@
 import { makeRoomCode, parseRoomCode } from "../tictactoe/online/protocol";
 
-const prefix = "sag-rally-v1-";
+const prefix = "sag-rally-v2-";
 export const roomCode = (value) =>
   typeof value === "string" && value.trim().length === 6 ? parseRoomCode(value) : null;
 

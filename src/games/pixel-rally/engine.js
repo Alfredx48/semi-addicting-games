@@ -80,6 +80,7 @@ export class Match {
       fire: 0,
       combo: 0,
     }));
+    this.volleyBall = null;
     this.balls = [this.ball()];
     this.items = [];
     this.particles = [];
@@ -102,6 +103,7 @@ export class Match {
       });
   }
   wall(b, post = false) {
+    b.bounces = (b.bounces || 0) + 1;
     if (b.contact != null) b.bank = true;
     if (b.mini) {
       b.dead = true;
@@ -186,6 +188,30 @@ export class Match {
     b.combo = 0;
     if (b.fake) return;
     const p = this.players[i];
+    b.bounces = 0;
+    b.stickyShot = false;
+    if (b.mini) {
+      if (i !== b.origin) b.defended = true;
+    } else {
+      if (p.grow) p.grow--;
+      if (b.decoyTarget === i) {
+        b.blocked = true;
+        const prior = this.balls.find((o) => o !== b && o.decoyTarget === i && o.blocked);
+        if (prior) {
+          prior.dead = true;
+          b.extra = b.origin = b.decoyTarget = undefined;
+          b.blocked = false;
+          p.grow = 3;
+          p.notice = "Double save!";
+          p.pulse = 1;
+          p.pickup = "fake";
+          p.collectX = b.x;
+          p.collectY = b.y;
+          p.banked = false;
+          this.burst(b, i, 22, defs.fake.color);
+        }
+      }
+    }
     if (b.shot === "rush") {
       b.owner = i;
       b.contact = undefined;
@@ -211,7 +237,7 @@ export class Match {
       this.burst(b, i, 35, "#fffa47");
     }
     resetShot(b);
-    b.r = b.mini ? 6 : b.big ? tuning.big : C.radius;
+    if (!b.mini) b.r = b.big ? tuning.big : C.radius;
     b.owner = i;
     b.contact = this.clock;
     b.boosted = false;
@@ -270,6 +296,8 @@ export class Match {
     this.goalY = b.y;
     this.phase = "goal";
     this.time = C.celebration;
+    this.volleyBall = null;
+    for (const player of this.players) player.linked = false;
     this.balls = [b];
     this.burst(b, 1 - i, 75);
     this.sound("goal");
@@ -292,6 +320,47 @@ export class Match {
       return;
     }
     this.reset();
+  }
+  resolveVolley(dt) {
+    const original = this.volleyBall;
+    const defender = this.players[1 - original.owner];
+    if (original.big) original.big = Math.max(0, original.big - dt);
+    // The linked guard lasts through the incoming wave only.
+    if (!this.balls.some((b) => !b.dead && !b.defended)) defender.linked = false;
+    const live = this.balls.filter((b) => !b.dead);
+    if (!live.length || (live.length === 1 && live[0].defended)) {
+      const last = live[0] ?? this.balls.find((b) => b.defended && b.life <= 0);
+      if (last) {
+        Object.assign(original, {
+          x: last.x,
+          y: last.y,
+          dx: last.dx,
+          dy: last.dy,
+          owner: last.owner,
+          base: last.base,
+        });
+      } else {
+        // With no surviving return, restart in open space away from the last block.
+        original.x = this.w / 2;
+        original.y = C.height / 2;
+        const block = this.balls.find((b) => b.defended);
+        if (block) original.owner = block.owner;
+        aim(original, original.owner, 0.18);
+      }
+      original.trail = [];
+      original.contact = undefined;
+      original.bounces = original.rearHits = original.combo = 0;
+      original.bank = original.stickyShot = original.armBlocked = false;
+      original.shieldHit = original.stunContact = false;
+      original.bonus = 1;
+      original.fire = original.boosted = false;
+      resetShot(original);
+      original.r = original.big ? tuning.big : C.radius;
+      this.balls = [original];
+      this.volleyBall = null;
+      defender.linked = false;
+      collide(this, original);
+    }
   }
   step(dt = C.step) {
     if (this.paused || this.phase === "done") return;
@@ -361,21 +430,26 @@ export class Match {
       this.respawn = C.waveSeconds;
     }
     for (const b of this.balls) {
+      if (b.dead) continue;
       if (b.life > 0 && (b.life -= dt) <= 0) {
         b.dead = true;
         continue;
       }
-      if (!updateShot(this, b, dt)) continue;
+      if (!updateShot(this, b, dt)) {
+        items(this, b, dt);
+        continue;
+      }
       const travel = Math.max(Math.abs(this.players[0].velocity), Math.abs(this.players[1].velocity));
       const n = Math.ceil(((b.speed + travel) * dt) / 3);
       for (let j = 0; j < n && !b.dead; j++) {
         b.x += (b.dx * b.speed * dt) / n;
         b.y += (b.dy * b.speed * dt) / n;
         collide(this, b, dt * (1 - (j + 1) / n));
-        if (b.hold) break;
+        if (b.mini && !b.defended && b.dx * dir(b.origin) < 0) b.dead = true;
+        if (b.hold || this.volleyBall === b) break;
         if (this.phase !== "play") return;
       }
-      if (!b.dead) {
+      if (!b.dead && this.volleyBall !== b) {
         const radius = b.r;
         items(this, b, dt);
         // A pickup can grow the ball after the last movement substep.
@@ -388,6 +462,10 @@ export class Match {
         b.trail.unshift([b.x, b.y]);
         b.trail.length = Math.min(9, b.trail.length);
       }
+    }
+    if (this.volleyBall) {
+      this.resolveVolley(dt);
+      if (this.phase !== "play") return;
     }
     if (this.balls.some((b) => b.dead)) this.balls = this.balls.filter((b) => !b.dead);
     if (

@@ -2,7 +2,7 @@ import { C, ai, random, clamp } from "./config";
 // The damage override never overwrites the underlying shrink timer.
 export function paddleHalf(p) {
   const f = p.shrink ? clamp(Math.min(C.shrinkSeconds - p.shrink, p.shrink) / C.shrinkEase, 0, 1) : 0;
-  const half = C.paddle * (1 - (1 - C.shrinkRatio) * f);
+  const half = C.paddle * (p.linked ? 2 : p.grow ? 1.5 : 1) * (1 - (1 - C.shrinkRatio) * f);
   return p.broken ? 12 + (half - 12) * clamp(1 - p.broken / C.shrinkEase, 0, 1) : half;
 }
 export const dir = (i) => 1 - 2 * i;
@@ -23,6 +23,7 @@ export function cpu(g, dt) {
   const p = g.players[1],
     d = g.difficulty,
     [delay, speed, error, boost, miss] = ai[Math.floor(d)];
+  if (p.flash) return;
   p.think -= dt;
   if (p.think > 0) return;
   p.think = delay * (1 - 0.3 * (d % 1));
@@ -47,7 +48,7 @@ export function cpu(g, dt) {
     const offset = (Math.sign(defender.y - defender.goal) * Math.min(35, d * 10) * paddleHalf(p)) / C.paddle;
     target = predicted + offset;
   }
-  const fog = p.flash || p.dark || p.cloud;
+  const fog = p.dark || p.cloud;
   p.target = target + (random(2) - 1) * (error + (fog ? 90 : 0)) + (random() < miss ? random(260) - 130 : 0);
   if (
     (soon < C.window ||
@@ -124,13 +125,15 @@ function paddleContact(g, b, i, remaining) {
     if (
       inbound &&
       p.swords &&
-      dist >= C.inset &&
-      Math.hypot(Math.max(0, u), Math.max(0, Math.abs(off) - h - 48)) <= b.r
+      Math.abs(off) > h &&
+      Math.hypot(Math.max(0, u, C.inset - 36 - dist), Math.max(0, Math.abs(off) - h - 48)) <= b.r
     ) {
-      b.x = face(g, i) + s * (C.depth + b.r + slop);
       b.onGoal = Math.abs(projected(b, dist) - p.goal) <= C.goal - b.r;
       aim(b, i, (off / (h + b.r)) * C.angle);
       g.hit(b, i, true);
+      // A Tiny Ball expands on contact. Clear the blade using its outgoing size.
+      if (dist >= C.inset) b.x = face(g, i) + s * (C.depth + b.r + slop);
+      else if (dist > back - b.r && Math.abs(off) < h + b.r) b.y = y + Math.sign(off) * (h + b.r + slop);
       return true;
     }
     return false;

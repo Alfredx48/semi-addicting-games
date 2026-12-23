@@ -3,6 +3,7 @@ import InstallGuide from "./InstallGuide";
 import { useDisplay } from "./useDisplay";
 import { useRoom } from "./useRoom";
 import RoomPanel from "./RoomPanel";
+import ReadyPanel, { OnlineReady, useCourtView, courtView } from "./ReadyPanel";
 import { roomCode } from "./room";
 import { broadcast } from "./online";
 import React, { useState, useEffect, useRef } from "react";
@@ -110,8 +111,8 @@ function Guide({ tab, setTab }) {
             <h3>Pick your match</h3>Classic, Local and Online Multiplayer end at your chosen score. In
             Endless, win first-to-five matches against a faster CPU each level until you lose.
             <h3>Online Multiplayer</h3>Choose Create Room and share the code or invite link. Your friend
-            enters the code and taps Join Room. The host starts the match. Both players must agree to resume
-            or rematch.
+            enters the code and taps Join Room. The host opens the ready screen. Rotate both devices to
+            landscape and tap Ready on each. Both players must also agree to resume or rematch.
             <h3>Collect power-ups</h3>The last hitter claims any icon the ball touches. The server owns the
             opening shot. Q1 and Q2 mark shots saved for a compatible return. Other blocked pickups stay on
             the court. All effects reset after each point. Pickups refresh in waves every {C.waveSeconds}{" "}
@@ -246,7 +247,21 @@ export default function PixelRally() {
   }
   const room = useRoom(prefs, audio, setGame, show);
   const online = game?.mode === "online";
-  const resume = () => (online ? room.agree("resume") : show("play"));
+  const view = useCourtView();
+  const [pending, setPending] = useState(null);
+  const mode = room.check && !room.check.resume ? "online" : pending?.mode;
+  useEffect(() => {
+    if (room.check?.resume) room.report(screen === "pause" ? view : "away");
+  }, [view, room.check?.round, screen]);
+  function resume() {
+    if (online) {
+      if (room.check?.theirs === "landscape" || room.check?.theirs === "ready") room.confirm();
+    } else if (game.mode !== "local" && courtView() === "landscape") show("play");
+    else {
+      setPending({ mode: game.mode, from: "pause", resume: true });
+      show("ready");
+    }
+  }
   const playing = screen === "play",
     local = game?.mode === "local";
   function set(key, val) {
@@ -259,6 +274,12 @@ export default function PixelRally() {
     refresh((x) => x + 1);
   }
   function start(mode) {
+    if (mode === "local" || courtView() !== "landscape") {
+      setPending({ mode, from: screen });
+      show("ready");
+    } else launch(mode);
+  }
+  function launch(mode) {
     const g = new Match(mode, prefs, audio.sound, () => show("results"));
     setGame(g);
     show("play");
@@ -281,7 +302,10 @@ export default function PixelRally() {
     show("home");
   }
   function back() {
-    if (screen === "hosting") show("online");
+    if (screen === "ready") {
+      if (mode === "online") home();
+      else show(pending.from);
+    } else if (screen === "hosting") show("online");
     else if (screen === "classic") show("single");
     else if (game) show("pause");
     else home();
@@ -314,8 +338,7 @@ export default function PixelRally() {
   }, []);
   useEffect(() => {
     function keys(e) {
-      if (guide || playing || innerHeight > innerWidth || e.repeat || e.target.matches("input, select"))
-        return;
+      if (guide || playing || e.repeat || e.target.matches("input, select")) return;
       if (e.key === "Escape" && screen === "pause") return resume();
       if (e.key === "Escape" && screen !== "results" && screen !== "home") back();
       if (e.key === "Enter" && !root.current.contains(document.activeElement))
@@ -326,7 +349,7 @@ export default function PixelRally() {
     }
     window.addEventListener("keydown", keys);
     return () => window.removeEventListener("keydown", keys);
-  }, [screen, game, guide]);
+  }, [screen, game, guide, room.check]);
   useEffect(() => {
     if (!game || !playing) return;
     game.paused = false;
@@ -338,7 +361,7 @@ export default function PixelRally() {
       signature = "";
     const disconnect = controls(canvas, game, prefs, () => pause());
     function resize() {
-      if (innerHeight > innerWidth || document.hidden) pause();
+      if (courtView() !== "landscape") pause();
       const d = Math.min(devicePixelRatio, 2, 2200 / Math.max(canvas.clientWidth, 1));
       canvas.width = Math.round(canvas.clientWidth * d);
       canvas.height = Math.round(canvas.clientHeight * d);
@@ -472,12 +495,6 @@ export default function PixelRally() {
       {guide && <InstallGuide display={display} close={() => setGuide(false)} />}
       <canvas className="pr-sky" ref={sky} />
       <div className="pr-stars" />
-      <div className="pr-rotate">
-        <div />
-        <h2>Rotate to Play</h2>
-        {hint}
-        {installButton}
-      </div>
       <section className="pr-stage">
         {screen === "home" ? (
           <>
@@ -604,6 +621,15 @@ export default function PixelRally() {
           </>
         ) : (
           <article className={"pr-panel pr-" + screen} key={screen}>
+            {screen === "ready" && (
+              <ReadyPanel
+                mode={mode}
+                room={room}
+                view={view}
+                cancel={back}
+                begin={() => (pending?.resume ? show("play") : launch(mode))}
+              />
+            )}
             {titles[screen] && (
               <h2>
                 {screen !== "pause" && (
@@ -719,9 +745,13 @@ export default function PixelRally() {
             )}
             {screen === "pause" && (
               <>
-                <button className="go" onClick={resume} disabled={online && room.ready}>
-                  {online && room.ready ? "Waiting for friend…" : "Resume"}
-                </button>
+                {online && room.check ? (
+                  <OnlineReady room={room} resume />
+                ) : (
+                  <button className="go" onClick={resume}>
+                    Resume
+                  </button>
+                )}
                 <section className="pr-radio" aria-label="Match music">
                   <button
                     onClick={() => audio.music.skip(-1)}
@@ -763,7 +793,7 @@ export default function PixelRally() {
             {["restart", "exit"].includes(screen) && (
               <>
                 <p>Current progress will be lost.</p>
-                <button className="go" onClick={() => show(online ? "pause" : "play")}>
+                <button className="go" onClick={() => (online ? show("pause") : resume())}>
                   Keep playing
                 </button>
                 <button onClick={() => (screen === "exit" ? home() : start(game.mode))}>
@@ -836,7 +866,7 @@ export default function PixelRally() {
                   <button
                     className="go"
                     disabled={online && room.ready}
-                    onClick={() => (online ? room.agree("rematch") : start(game.mode))}
+                    onClick={() => (online ? room.rematch() : start(game.mode))}
                   >
                     {online && room.ready
                       ? "Waiting for friend…"

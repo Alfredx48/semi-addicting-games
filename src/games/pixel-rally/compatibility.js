@@ -1,7 +1,7 @@
 import { C } from "./config";
 export const attacks = ["boom", "corner", "curve", "rush", "zig", "power", "rocket", "stun", "slow"];
 export const defensive = ["shield", "arm", "sticky", "swords"];
-export const hostile = ["shrink","cloud", "flash", "ice", "dark", "moving"];
+export const hostile = ["shrink", "cloud", "flash", "ice", "dark", "moving"];
 export const environment = ["cloud", "dark", "moving", "flash", "long"];
 export const multi = ["fake", "split", "swarm", "mega"];
 const offense = ["corner", "power", "rocket", "stun"];
@@ -24,7 +24,8 @@ export function activeCount(g) {
 export function decision(g, b, id, queued = false) {
   const p = g.players[b.owner],
     q = g.players[1 - b.owner];
-  if(id==="shrink"&&q.shrink)return "leave";
+  if ((b.shot === "zig" && attacks.includes(id)) || (b.stickyShot && id === "rush")) return "leave";
+  if (id === "shrink" && q.shrink) return "leave";
   if (id === "curve" && p.curve) return "leave";
   if (multi.includes(id) && g.balls.some((o) => o.extra)) return "leave";
   if (environment.includes(id) && (g.long || g.players.some((side) => environment.some((k) => side[k]))))
@@ -44,7 +45,9 @@ export function decision(g, b, id, queued = false) {
         (o.owner === b.owner && offense.includes(o.shot)) || ((o.fireOwner ?? o.owner) === b.owner && o.fire),
     );
   if (id === "fire" && major) return "leave";
-  if (activeCount(g) >= C.maxEffects) return "leave";
+  // A second live Decoy also duplicates the current size effect.
+  const slots = id === "fake" && (b.big || b.r < C.radius) ? 2 : 1;
+  if (activeCount(g) + slots > C.maxEffects) return "leave";
   if (
     attacks.includes(id) &&
     (b.shot || b.hold || b.big || b.r !== C.radius || (offense.includes(id) && major))

@@ -1,8 +1,8 @@
 import { pickupY, pickupScale } from "./distribution";
-import { attacks, defensive, hostile, decision } from "./compatibility";
+import { attacks, defensive, hostile, decision, multi } from "./compatibility";
 export { attacks, defensive, hostile };
 
-import { C, random, clamp, chances, rarity } from "./config";
+import { C, random, chances, rarity } from "./config";
 import { aim, dir, face } from "./physics";
 // id, label, tint, seconds, description, speed, count
 export const powers = [
@@ -10,9 +10,9 @@ export const powers = [
   ["cloud", "Cloud Cover", "c6a8ff", 5, "Clouds conceal the rival goal."],
   ["corner", "Corner Shot", "6eefff", 0.5, "Recall, aim and fire at the far post.", 2.145],
   ["curve", "Curve Kick", "6dfa99", 0, "Bend this shot and your next return.", 1.04],
-  ["fake", "Decoy", "de86ff", 4, "Two lookalikes distract the defender. Only the original scores.", 1, 2],
-  ["fire", "Fireball", "ff712a", 0, "Three fiery returns at +50% speed.", 1.5, 3],
-  ["flash", "Flashbang", "fff49a", 1.5, "A soft flare veils the opposite half."],
+  ["fake", "Decoy", "de86ff", 0, "Both balls score. Block both to grow your paddle for three returns.", 1, 1],
+  ["fire", "Fireball", "ff712a", 0, "Three returns at +50%, or one immediate Giant Ball boost.", 1.5, 3],
+  ["flash", "Flashbang", "fff49a", 1.5, "Blind your opponent for 1.5s."],
   ["ice", "Freezer", "80dfff", 1, "Lock the rival paddle in ice."],
   ["big", "Giant Ball", "709aff", 3.75, "Grow to a 30-unit radius, even across returns."],
   ["rush", "Hamster Rush", "ffba7c", 1.4, "Dash erratically through pickups.", 1.25],
@@ -20,7 +20,15 @@ export const powers = [
   ["dark", "Lights Out", "b297ff", 5, "Dim the opposing half."],
   ["long", "Long Court", "2fe4d5", 10, "Double the court length and add 50% ball speed."],
   ["magnet", "Magnet", "ff5371", 1.25, "Draw in the current pickups and bank conflicting shots."],
-  ["mega", "Mega Swarm", "ff4751", 2.5, "Ten live shots vanish on wall impact.", 1, 10],
+  [
+    "mega",
+    "Mega Swarm",
+    "ff4751",
+    2.5,
+    "Ten tiny shots against a linked double paddle. Walls destroy shots.",
+    1,
+    10,
+  ],
   ["moving", "Moving Goal", "8b8cff", 12, "Send the rival goal sliding up and down."],
   [
     "shrink",
@@ -29,8 +37,14 @@ export const powers = [
     C.shrinkSeconds,
     "Reduce the opponent’s paddle length by 46%. Rocket damage takes precedence.",
   ],
-  ["power", "Power Shot", "ff459c", 0.35, "Charge a larger shot at +75% speed.", 1.75],
-  ["shield", "Shield", "53aaff", 5, "A curved guard follows your paddle. Boost at contact for +65% speed."],
+  ["power", "Power Shot", "ff459c", 0.5, "Fire at +75%. Risky approaches give a half-second warning.", 1.75],
+  [
+    "shield",
+    "Red Shield",
+    "ff345c",
+    5,
+    "A curved guard follows your paddle. Boost at contact for +65% speed.",
+  ],
   ["arm", "Robot Arm", "b4fb55", 10, "A mechanical arm returns misses at +50% speed."],
   ["rocket", "Rocket", "ff643f", 0.4, "Target the goal. A block shrinks the defender for 2s.", 1.4],
   [
@@ -48,10 +62,10 @@ export const powers = [
     "Stun the blocking paddle for 2.5s. A timed boost defuses it.",
     1.22,
   ],
-  ["swarm", "Swarm", "ffc236", 2.5, "Five live mini shots can be returned.", 1, 5],
+  ["swarm", "Swarm", "ffc236", 2.5, "Five half-size shots. Block to return them. Wall hits vanish.", 1, 5],
   ["tiny", "Tiny Ball", "16ffce", 0, "Shrink until paddle contact."],
   ["slow", "Turtle", "70e649", 1.5, "Slow to 32%, then surge at +50% until returned."],
-  ["swords", "Twin Swords", "cb80ff", 5, "Extend paddle reach. Blade hits gain 50% speed.", 1.5],
+  ["swords", "Twin Swords", "cb80ff", 5, "Blades cover misses behind you and return at +50%.", 1.5],
   ["split", "Split Ball", "fbcc56", 0, "Add two live balls. First goal ends the rally.", 1, 2],
 ].map(([id, name, color, time, description, speed = 1, count = 0]) => ({
   id,
@@ -80,12 +94,31 @@ export const timers = [
   "impact",
 ];
 export const tuning = { hold: C.stickyHold, broken: 2, stun: 2.5, small: 6, big: 30, power: 21 };
-export function activate(g, b, id, queued = false) {
-  const i = b.owner,
+function warnPower(g, b, i) {
+  const distance = i ? b.x : g.w - b.x;
+  return (
+    b.bounces >= 2 ||
+    b.dx * dir(i) < 0 ||
+    Math.abs(b.dx) * b.speed < C.speed * 0.75 ||
+    (b.bounces && distance < C.inset + C.speed * 0.5)
+  );
+}
+
+export function activate(g, b, id, queued = false, collector) {
+  const i = collector ?? b.owner,
     p = g.players[i],
     other = g.players[1 - i],
     d = defs[id];
-  const action = decision(g, b, id, queued);
+  let action = decision(g, b, id, queued);
+  // A magnet owns its wave even if the ball changes hands during the pull.
+  if (
+    !queued &&
+    collector != null &&
+    id !== "magnet" &&
+    (action !== "apply" || multi.includes(id) || i !== b.owner || b.hold || b.shot === "rush")
+  ) {
+    action = p.queue.length < C.pickupLimit + C.maxQueue ? "queue" : "leave";
+  }
   if (action === "leave") return false;
   if (!queued) {
     g.totals[i].pickups++;
@@ -103,11 +136,11 @@ export function activate(g, b, id, queued = false) {
     p.notice = (p.banked ? "Next: " : special ? d.rarity + " " : "") + d.name;
     p.pulse = 1;
   }
+  if (action === "queue") {
+    p.queue.push(id);
+    return true;
+  }
   if (attacks.includes(id)) {
-    if (action === "queue") {
-      p.queue.push(id);
-      return true;
-    }
     b.shot = id;
     b.age = 0;
     b.change = 0;
@@ -117,9 +150,16 @@ export function activate(g, b, id, queued = false) {
     if (["corner", "rocket", "stun", "power"].includes(id)) {
       b.hold = id;
       b.wait = d.time;
-      b.side = b.y < C.height / 2 ? 1 : -1;
     }
-    if (id === "power" && !b.big) b.r = tuning.power;
+    if (id === "power") {
+      b.r = tuning.power;
+      b.aimY = other.goal;
+      if (!warnPower(g, b, i)) {
+        b.wait = 0;
+        b.hold = null;
+        aim(b, i, Math.atan2(other.goal - b.y, i ? b.x : g.w - b.x));
+      }
+    }
     if (id === "zig") aim(b, i, 0);
   } else if (defensive.includes(id) || hostile.includes(id) || id === "magnet") {
     const target = hostile.includes(id) ? other : p;
@@ -138,16 +178,34 @@ export function activate(g, b, id, queued = false) {
       }
     }
     if (id === "magnet")
-      for (const item of g.items) if (decision(g, b, item.id) !== "leave") item.pulledBy = i;
+      for (const item of g.items) {
+        item.pulledBy = i;
+        item.pullBall = b.id;
+      }
   } else if (id === "long") g.long = d.time;
-  else if (id === "fire") p.fire = d.count;
-  else if (id === "big" || id === "tiny") {
+  else if (id === "fire") {
+    if (b.big) {
+      b.fire = true;
+      b.fireOwner = i;
+      b.bonus = Math.max(b.bonus, d.speed);
+    } else p.fire = d.count;
+  } else if (id === "big" || id === "tiny") {
     b.big = id === "big" ? d.time : 0;
     b.r = b.big ? tuning.big : tuning.small;
   } else if (!g.balls.some((o) => o.extra)) {
+    const decoy = id === "fake",
+      mini = id === "mega" || id === "swarm";
+    const angle = Math.asin(b.dy);
+    if (decoy) {
+      b.decoyTarget = 1 - i;
+      aim(b, i, angle * 0.8 - 0.16);
+    }
+    if (mini) {
+      g.volleyBall = b;
+      g.balls = [];
+      other.linked = id === "mega";
+    }
     for (let j = 0; j < d.count && g.balls.length < C.maxBalls; j++) {
-      const fake = id === "fake",
-        mini = id === "mega" || id === "swarm";
       const copy = {
         ...g.ball(),
         owner: i,
@@ -156,16 +214,16 @@ export function activate(g, b, id, queued = false) {
         base: b.base,
         extra: id,
         origin: i,
-        fake,
         mini,
         life: d.time,
-        r: mini ? 6 : fake ? b.r : C.radius,
-        big: fake ? b.big : 0,
+        r: mini ? (id === "mega" ? 4 : C.radius / 2) : decoy ? b.r : C.radius,
+        big: decoy ? b.big : 0,
+        decoyTarget: decoy ? 1 - i : undefined,
       };
       aim(
         copy,
-        fake ? +(b.dx < 0) : i,
-        (fake ? Math.asin(b.dy) : 0) + (j - (d.count - 1) / 2) * (mini ? 0.65 / (d.count - 1) : 0.33),
+        i,
+        decoy ? angle * 0.8 + 0.16 : (j - (d.count - 1) / 2) * (mini ? 1.12 / (d.count - 1) : 0.33),
       );
       g.balls.push(copy);
     }
@@ -173,7 +231,7 @@ export function activate(g, b, id, queued = false) {
   return true;
 }
 export function items(g, b, dt) {
-  if (b.fake || b.mini || b.shot === "rush" || b.hold) return;
+  if (b.fake || b.mini) return;
   for (let j = g.items.length - 1; j >= 0; j--) {
     const o = g.items[j],
       dx = b.x - o.x,
@@ -182,15 +240,25 @@ export function items(g, b, dt) {
       r = Math.hypot(dx, dy);
     // Leave a pickup on the court if no compatible slot is available.
     const size = pickupScale(o, g.clock);
-    if (size < 0.5) continue;
-    if (r < b.r + 20 * size) {
-      if (!activate(g, b, o.id)) continue;
-      g.players[b.owner].collectX = o.x;
-      g.players[b.owner].collectY = b.y - dy;
+    const puller = g.players[o.pulledBy];
+    const pulled =
+      puller?.magnet &&
+      (o.pullBall === b.id || (g.balls[0] === b && !g.balls.some((ball) => ball.id === o.pullBall)));
+    if (
+      !pulled &&
+      (size < 0.5 || b.shot === "rush" || b.hold || (o.pullBall && g.players[o.pulledBy]?.magnet))
+    )
+      continue;
+    if (r < b.r + 20 * size || (pulled && (puller.magnet <= dt || o.expires <= g.clock + dt))) {
+      if (!activate(g, b, o.id, false, pulled ? o.pulledBy : undefined)) continue;
+      const credited = pulled ? puller : g.players[b.owner];
+      credited.collectX = o.x;
+      credited.collectY = b.y - dy;
       g.items.splice(j, 1);
+      if (pulled) continue;
       break;
     }
-    if (o.pulledBy === b.owner && g.players[b.owner].magnet) {
+    if (pulled) {
       const pull = Math.min(1, (dt * 2150) / r);
       o.x += dx * pull;
       o.y += dy * pull;
@@ -220,12 +288,16 @@ export function updateShot(g, b, dt) {
     const goal = g.players[1 - b.owner].goal;
     b.aimY =
       b.hold === "corner"
-        ? goal + b.side * (C.goal - 24)
+        ? goal + (p.y < goal ? 1 : -1) * (C.goal - 24)
         : b.hold === "sticky"
           ? goal + (p.y - C.height / 2) * 0.36
           : goal;
-    if ((b.wait -= dt) > 0) return false;
+    if ((b.wait -= dt) > 1e-8) return false;
     aim(b, b.owner, Math.atan2(b.aimY - b.y, Math.abs((b.owner ? 0 : g.w) - b.x)));
+    if (b.hold === "sticky") {
+      b.stickyShot = true;
+      b.bonus = defs.corner.speed * Math.max(1, b.bonus / C.boost);
+    }
     b.hold = null;
     g.sound("serve");
   }
@@ -242,7 +314,7 @@ export function updateShot(g, b, dt) {
       }
     }
   }
-  if (id === "slow") b.mult = clamp(0.32 + (b.age - d.time) * 10, 0.32, 1.5);
+  if (id === "slow") b.mult = b.age + 1e-8 < d.time ? 0.32 : 1.5;
   if (d?.time && !["rocket", "stun", "power", "corner", "slow"].includes(id) && b.age >= d.time) {
     resetShot(b);
     g.sound("expire");

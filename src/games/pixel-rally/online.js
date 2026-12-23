@@ -57,7 +57,7 @@ export function acceptFrame(g, f) {
         sane(p.goal) &&
         [p.combo, p.shrink].every((v) => v == null || (sane(v) && v >= 0)) &&
         (!p.pickup || known(p.pickup)) &&
-        list(p.queue, 3, known),
+        list(p.queue, C.pickupLimit + C.maxQueue, known),
     ) ||
     !f.balls?.length ||
     !list(

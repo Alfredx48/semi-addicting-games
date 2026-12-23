@@ -167,6 +167,7 @@ for (const d of powers)
     if (!b.hold) {
       b.x = x(rear(g) - b.r);
       b.dx = s;
+      b.dy = 0; // Reset both components after aimed launches for a perpendicular strike.
       const before = [b.shot, b.fire, b.r, b.bonus];
       collide(g, b);
       expect(b.dx).toBe(-s);

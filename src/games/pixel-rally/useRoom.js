@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { openRoom, roomCode } from "./room";
 import { acceptFrame, applyInput, snapshot } from "./online";
 import { Match } from "./engine";
+import { courtView } from "./ReadyPanel";
 
 const sounds = new Set([
   "hit",
@@ -24,7 +25,9 @@ export function useRoom(prefs, audio, setGame, show) {
   const [code, setCode] = useState(() => roomCode(new URLSearchParams(location.search).get("room")) || "");
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
+  const [check, setCheck] = useState(null);
   function leave() {
+    setCheck(null);
     ref.current?.stop();
     ref.current = null;
     setStatus("");
@@ -55,16 +58,67 @@ export function useRoom(prefs, audio, setGame, show) {
     setError(reason);
     show("online");
   }
+  // The host owns the match clock. Each pause or new match starts a fresh
+  // check so delayed Ready packets cannot authorize the next game.
+  function prepare(r, target, resume = false) {
+    const round = (r.round ?? 0) + 1;
+    r.round = round;
+    r.check = { round, target, resume, mine: null, theirs: null };
+    setCheck(r.check);
+    setReady(false);
+    if (!resume) {
+      r.game = null;
+      setGame(null);
+      show("ready");
+      if (r.host) r.send({ type: "prepare", target, round });
+    }
+  }
+  function commit(r) {
+    const { resume, target, round, mine } = r.check;
+    r.check = null;
+    setCheck(null);
+    if (resume) {
+      r.game.paused = false;
+      show("play");
+    } else launch(r, target);
+    if (r.host) r.send({ type: "start", round });
+    // A guest might rotate while the host's final confirmation is in flight.
+    if (mine !== "ready" || courtView() !== "landscape") hold();
+  }
+  function report(state, remote = false) {
+    const r = ref.current;
+    const current = r?.check;
+    if (!current) return;
+    const key = remote ? "theirs" : "mine";
+    if (current[key] === state) return;
+    if (
+      state === "ready" &&
+      (current[key] !== "landscape" || !["landscape", "ready"].includes(current[remote ? "mine" : "theirs"]))
+    )
+      return;
+    const next = { ...current, [key]: state };
+    if (!remote && state === "ready") next.confirmed = true;
+    if (!["landscape", "ready"].includes(state)) {
+      if (next.mine === "ready") next.mine = "landscape";
+      if (next.theirs === "ready") next.theirs = "landscape";
+    }
+    r.check = next;
+    setCheck(next);
+    if (!remote) r.send({ type: "view", round: next.round, state });
+    if (r.host && r.check === next && next.mine === "ready" && next.theirs === "ready") {
+      if (courtView() === "landscape") commit(r);
+      else report(courtView());
+    }
+  }
   function launch(room, target) {
     room.mine = room.theirs = false;
     room.axis = room.y = room.last = undefined;
     setReady(false);
     const sound = (key, pitch = 1) => {
       audio.sound(key, pitch);
-      if (room.host)
+      if (room.host && room.game)
         room.send({ type: "sound", key: key === "win" ? "lose" : key === "lose" ? "win" : key, pitch });
     };
-    if (room.host) room.send({ type: "start", target });
     const g = new Match(
       "online",
       room.host ? prefs : { ...prefs, enabled: [] },
@@ -78,6 +132,7 @@ export function useRoom(prefs, audio, setGame, show) {
     g.guest = !room.host;
     g.target = target;
     if (g.guest) {
+      audio.sound("tick");
       g.options = prefs; // local presentation settings, no local wave generation
       g.tap = () => room.send({ type: "boost" });
       g.skip = () => room.send({ type: "skip" });
@@ -93,26 +148,18 @@ export function useRoom(prefs, audio, setGame, show) {
     r.axis = undefined;
     r.mine = r.theirs = false;
     setReady(false);
+    prepare(r, r.game.target, true);
     if (notify) r.send({ type: "pause" });
     show("pause");
   }
-  function agree(r, action, local) {
-    if (!r?.game) return;
-    if (action === "resume" ? !r.game.paused : r.game.phase !== "done") return;
+  function rematch(r, local) {
+    if (r?.game?.phase !== "done") return;
     if (local) {
       r.mine = true;
       setReady(true);
-      r.send({ type: action });
+      r.send({ type: "rematch" });
     } else r.theirs = true;
-    if (!r.mine || !r.theirs) return;
-    if (action === "rematch") {
-      if (r.host) launch(r, r.game.target);
-      return;
-    }
-    r.mine = r.theirs = false;
-    setReady(false);
-    r.game.paused = false;
-    show("play");
+    if (r.host && r.mine && r.theirs) prepare(r, r.game.target);
   }
   function connect(host) {
     const id = host ? null : roomCode(code);
@@ -136,13 +183,21 @@ export function useRoom(prefs, audio, setGame, show) {
         const g = r.game;
         if (
           !host &&
-          m.type === "start" &&
+          m.type === "prepare" &&
+          !r.check &&
           (!g || (g.phase === "done" && r.mine)) &&
+          m.round === (r.round ?? 0) + 1 &&
           Number.isInteger(m.target) &&
           m.target >= 1 &&
           m.target <= 100
         ) {
-          launch(r, m.target);
+          prepare(r, m.target);
+          return;
+        }
+        if (r.check && m.round === r.check.round) {
+          if (m.type === "view" && ["portrait", "landscape", "away", "counting", "ready"].includes(m.state))
+            report(m.state, true);
+          if (!host && m.type === "start" && r.check.confirmed) commit(r);
           return;
         }
         if (!g) return;
@@ -150,8 +205,8 @@ export function useRoom(prefs, audio, setGame, show) {
           hold(false);
           return;
         }
-        if (m.type === "resume" || m.type === "rematch") {
-          agree(r, m.type, false);
+        if (m.type === "rematch") {
+          rematch(r, false);
           return;
         }
         if (host) {
@@ -160,6 +215,13 @@ export function useRoom(prefs, audio, setGame, show) {
         } else if (m.type === "frame") {
           if (!acceptFrame(g, m)) return fail("Incompatible match data. Refresh both games and try again.");
           if (g.phase === "done") {
+            // A guest pause can cross the host's final frame. The finished
+            // match takes precedence over that unacknowledged pause.
+            if (r.check?.resume) {
+              r.round--;
+              r.check = null;
+              setCheck(null);
+            }
             setReady(false);
             show("results");
           }
@@ -185,7 +247,10 @@ export function useRoom(prefs, audio, setGame, show) {
     leave,
     connect,
     hold,
-    start: () => launch(ref.current, prefs.target),
-    agree: (action) => agree(ref.current, action, true),
+    check,
+    report,
+    confirm: () => report(courtView() === "landscape" ? "ready" : courtView()),
+    start: () => prepare(ref.current, prefs.target),
+    rematch: () => rematch(ref.current, true),
   };
 }
