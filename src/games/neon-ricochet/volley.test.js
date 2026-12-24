@@ -1,14 +1,48 @@
 import { describe, expect, it } from "vitest";
 import { BASE, volleySize, levels, newBoard, launchVolley, tick, recall, guide, boosts } from "./volley";
 
+import { styles } from "./cosmetics";
+import { isUnlocked, starsFor, starsInReach, targets, validStyle } from "./unlocks";
+
+describe("volley goals", () => {
+  it("sets three tightening goals per level and awards a star for each one met", () => {
+    expect(targets).toHaveLength(levels.length);
+    for (const [a, b, c] of targets) expect(a > b && b > c).toBe(true);
+    expect([null, 9, 8, 6, 5, 1].map((n) => starsFor(0, n))).toEqual([0, 0, 1, 2, 3, 3]);
+  });
+
+  it("unlocks the ball, aim line and trail in order, and drops locked or bad saved styles", () => {
+    const best = Array(15).fill(null);
+    best[2] = targets[2][1];
+    expect(["ball", "aim", "trail"].map((slot) => isUnlocked(slot, 3, best))).toEqual([true, true, false]);
+    expect(validStyle({ ball: 3, aim: 3, trail: 3 }, best)).toEqual({ ball: 3, aim: 3, trail: 0 });
+    expect(validStyle({ ball: 99, aim: "x" }, best)).toEqual({ ball: 0, aim: 0, trail: 0 });
+    expect(validStyle(null, best)).toEqual({ ball: 0, aim: 0, trail: 0 });
+  });
+
+  it("keeps a star in reach until the shot that misses it", () => {
+    const g = { ...newBoard(0), shots: 4 };
+    expect(starsInReach(g)).toBe(3);
+    g.shots = 5;
+    expect(starsInReach(g)).toBe(2);
+    g.phase = "flight";
+    expect(starsInReach(g)).toBe(3);
+  });
+
+  it("gives every level a full set", () => {
+    expect(styles).toHaveLength(16);
+    expect(new Set(styles.flatMap((s) => [s.ball, s.aim, s.trail])).size).toBe(48);
+  });
+});
+
 describe("Brick Volley", () => {
-  it("scales brick health from 10× on the opening board to 20× on the last", () => {
+  it("keeps brick health between 10× and 20×", () => {
     const range = (index) => {
       const hp = newBoard(index).bricks.map((b) => b.hp);
       return [Math.min(...hp), Math.max(...hp)];
     };
     expect(range(0)).toEqual([20, 40]);
-    expect(range(7)).toEqual([90, 300]);
+    expect(range(7)).toEqual([84, 280]);
     expect(range(14)).toEqual([200, 720]);
   });
 
@@ -50,7 +84,7 @@ describe("Brick Volley", () => {
     g.power = power;
     g.x = 35;
     g.angle = -0.48;
-    g.bricks.forEach((b) => (b.hp = 4));
+    g.bricks.forEach((b) => (b.hp = 6));
     const paths = guide(g);
     expect(paths).toHaveLength(power === "multiball" ? 3 : 1);
     launchVolley(g);
@@ -110,6 +144,13 @@ describe("Brick Volley", () => {
     expect(volleySize(g)).toBe(g.ballCount);
   });
 
+  it("makes Extra Life add 10 lasting balls without counting the volley", () => {
+    const g = newBoard(3);
+    g.power = "life";
+    launchVolley(g);
+    expect([g.launchCount, g.ballCount, g.shots]).toEqual([28, 38, 0]);
+  });
+
   it("caps the base count at 102 and resets it per board", () => {
     const g = newBoard(14);
     g.bricks.slice(0, 40).forEach((b) => (b.hp = 1));
@@ -117,7 +158,7 @@ describe("Brick Volley", () => {
     launchVolley(g);
     recall(g);
     expect(volleySize(g)).toBe(102);
-    expect(volleySize(newBoard(14))).toBe(25);
+    expect(volleySize(newBoard(14))).toBe(39);
   });
 
   it.each(Object.keys(boosts))("spends %s once per launch", (power) => {

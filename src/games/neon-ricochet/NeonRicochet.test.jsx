@@ -91,3 +91,37 @@ it("shows a laser-earned bonus and equips it on recall", () => {
   expect(screen.getByText("Bonus ready")).toBeTruthy();
   expect(screen.getByRole("button", { name: /Fireball/ }).getAttribute("aria-pressed")).toBe("true");
 });
+
+it("unlocks and equips a ball for beating a goal, and keeps it after a reload", () => {
+  localStorage.setItem("sag:ricochet-volley", "true");
+  localStorage.setItem("sag:ricochet-volley-records-2", "[6]");
+  const first = render(<NeonRicochet />);
+  fireEvent.click(screen.getByRole("button", { name: "Balls and trails" }));
+  expect(screen.getByRole("button", { name: /^Trail: Moondust/ }).disabled).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Ball: Moonlet" }));
+  fireEvent.click(screen.getByRole("button", { name: "Done" }));
+  first.unmount();
+  render(<NeonRicochet />);
+  fireEvent.click(screen.getByRole("button", { name: "Balls and trails" }));
+  expect(screen.getByRole("button", { name: "Ball: Moonlet" }).getAttribute("aria-pressed")).toBe("true");
+});
+
+it("opens every style after seven taps on the collection title, and closes them again", () => {
+  localStorage.setItem("sag:ricochet-volley", "true");
+  const first = render(<NeonRicochet />);
+  const open = () => fireEvent.click(screen.getByRole("button", { name: "Balls and trails" }));
+  const tap = (n) => { for (let i = 0; i < n; i++) fireEvent.click(screen.getByText("Collection")); };
+  const infinity = () => screen.getByRole("button", { name: /^Ball: Infinity/ });
+  open();
+  tap(6);
+  expect(infinity().disabled).toBe(true);
+  tap(1);
+  fireEvent.click(infinity());
+  first.unmount();
+  render(<NeonRicochet />);
+  open();
+  expect(infinity().getAttribute("aria-pressed")).toBe("true");
+  tap(7);
+  expect(infinity().disabled).toBe(true);
+  expect(screen.getByRole("button", { name: "Ball: Starter Ball" }).getAttribute("aria-pressed")).toBe("true");
+});

@@ -134,7 +134,7 @@ export const GAMES = [
     colors: ["#ff00cc", "#333399"],
     blurb: "Bank shots in Campaign, Boss Rush or 15 levels of Brick Volley.",
     howTo: [
-      "In Brick Volley, drag to aim and release to fire. Start with 25 balls and gain 2 per broken brick, up to 102. Clear the numbered bricks in as few shots as possible. Each boost starts with one use. Earn a bonus on your first break and every 8 bricks after that.",
+      "In Brick Volley, drag to aim and release to fire. Start with 25 balls, plus 1 for each later level, and gain 2 per broken brick, up to 102. Clear the numbered bricks in as few shots as possible. Your first returning ball sets where the next volley starts. Each boost starts with one use. Earn a bonus on your first break and every 8 bricks after that. Beat each level's three volley goals to unlock its ball, aim line and flight trail.",
       "Move the mouse over the arena to steer the paddle (or the arrows / A and D with the arena focused). Space launches.",
       "Hit the ball with the paddle's edges for sharper angles. Hits in a row build a chain up to ×8.",
       "Every fifth brick drops a power capsule: catch it. Orange star bricks explode into their neighbours.",

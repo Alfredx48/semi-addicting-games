@@ -1,11 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { confetti } from "../../lib/confetti";
 import { load, save } from "../../lib/storage";
+import BoostIcon from "./BoostIcon";
+import BallLocker, { Preview, UnlockTile } from "./BallLocker";
+import { drawAim, drawBall, drawVolley, styles } from "./cosmetics";
 import { clamp } from "./engine";
+import { slots, starsFor, starsInReach, targets, validStyle } from "./unlocks";
 import {
   W,
   H,
   BASE,
   MAX_BALLS,
+  START_BALLS,
   volleySize,
   levels,
   boosts,
@@ -17,7 +23,18 @@ import {
   tick,
 } from "./volley";
 
-function paint(ctx, g) {
+// The guide simulates a whole volley, so keep it until the aim changes.
+const guides = new WeakMap();
+function aimPaths(g) {
+  const key = [g.angle, g.power, g.x, g.ballCount].join();
+  if (guides.get(g)?.key !== key) guides.set(g, { key, paths: guide(g) });
+  return guides.get(g).paths;
+}
+
+const still = () => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+function paint(ctx, g, style) {
+  const time = still() ? 0 : performance.now() / 1000;
   ctx.setTransform(2, 0, 0, 2, 0, 0);
   const bg = ctx.createRadialGradient(210, 210, 20, 210, 210, 360);
   bg.addColorStop(0, "#211645");
@@ -58,26 +75,14 @@ function paint(ctx, g) {
   ctx.fillStyle = g.power === "shield" ? "#66ffff" : "#425080";
   ctx.fillRect(0, BASE + 6, W, 2);
   if (g.phase === "aim") {
-    guide(g).forEach((path, stream) => {
-      const color = stream ? icons.multiball.color : gold;
-      ctx.save();
-      ctx.strokeStyle = color;
-      ctx.globalAlpha = 0.28;
-      ctx.beginPath();
-      ctx.moveTo(g.x, BASE);
-      for (const [x, y] of path) ctx.lineTo(x, y);
-      ctx.stroke();
-      path.forEach(([x, y], i) => {
-        if (i % 4 !== 0) return;
-        ctx.globalAlpha = 1 - i / 425;
-        dot(x, y, stream ? 1.8 : 2.5, color);
-      });
-      ctx.restore();
-    });
-    dot(g.x, BASE, 8, gold);
+    aimPaths(g).forEach((path, stream) =>
+      drawAim(ctx, style.aim, [[g.x, BASE], ...path], time, stream ? 0.55 : 1),
+    );
+    drawBall(ctx, style.ball, g.x, BASE, 7, time);
     ctx.fillStyle = "white";
-    ctx.fillText(`×${volleySize(g)}`, g.x + (g.x > 365 ? -29 : 29), BASE - 3);
-  }
+    ctx.font = "bold 13px system-ui";
+    ctx.fillText(`×${volleySize(g)}`, g.x + (g.x > 365 ? -34 : 34), BASE - 3);
+  } else guides.delete(g);
   if (g.phase === "flight") {
     const gain = g.ballCount - g.launchCount;
     ctx.fillStyle = gold;
@@ -101,30 +106,35 @@ function paint(ctx, g) {
       dot(s.x + r * Math.sin(i * 0.785), s.y + r * Math.cos(i * 0.785), s.time * 8, "#e8baff");
     }
   }
-  for (const p of g.balls) {
-    dot(p.x - p.dx * 6, p.y - p.dy * 6, p.radius, "#ffaa3360");
-    dot(p.x, p.y, p.radius, icons[g.power]?.color || gold);
-    dot(p.x - 1, p.y - 1, 1.8, "white");
-  }
+  drawVolley(ctx, g.balls, style, time, icons[g.power]?.color);
   if (g.landing != null && g.phase === "flight") dot(g.landing, BASE, 5, "white");
 }
 
-const key = "ricochet-volley-records";
-function records() {
-  const saved = load(key, []);
+// Records from before the 2026-12 rebalance used far weaker bricks. They still
+// open levels, but only results on the current boards earn unlocks.
+const oldKey = "ricochet-volley-records";
+const key = "ricochet-volley-records-2";
+const styleKey = "ricochet-volley-style";
+const allKey = "ricochet-volley-all";
+function records(from = key) {
+  const saved = load(from, []);
   return levels.map((_, i) => (Number.isSafeInteger(saved?.[i]) && saved[i] >= 0 ? saved[i] : null));
 }
 
 export default function BrickVolley({ back, onScore }) {
   const [best, setBest] = useState(records);
-  const [g, setGame] = useState(() =>
-    newBoard(
-      Math.max(
-        0,
-        best.findIndex((n) => n === null),
-      ),
-    ),
-  );
+  const [reached] = useState(() => records(oldKey));
+  const isCleared = (i) => best[i] !== null || reached[i] !== null;
+  const [g, setGame] = useState(() => {
+    const i = Math.max(
+      0,
+      best.findIndex((_, i) => !isCleared(i)),
+    );
+    return { ...newBoard(i), prior: best[i] };
+  });
+  const [all, setAll] = useState(() => load(allKey, false) === true);
+  const [style, setStyle] = useState(() => validStyle(load(styleKey, null), best, all));
+  const [locker, setLocker] = useState(false);
   const canvas = useRef(null);
   const drag = useRef(null);
   const [paused, setPaused] = useState(false);
@@ -132,13 +142,17 @@ export default function BrickVolley({ back, onScore }) {
   const refresh = () => redraw((n) => n + 1);
   const flight = g.phase === "flight",
     cleared = g.phase === "clear";
+  const stars = starsFor(g.index, g.shots);
+  const reach = starsInReach(g);
+  // `prior` is the record this attempt started with
+  const fresh = cleared ? slots.slice(starsFor(g.index, g.prior), stars) : [];
   const pickup = flight ? g.rewards[0] : g.power;
   const last = g.index === levels.length - 1;
   const remaining = g.bricks.filter((b) => b.hp).length;
 
   useLayoutEffect(() => {
     const ctx = canvas.current.getContext("2d");
-    if (ctx) paint(ctx, g);
+    if (ctx) paint(ctx, g, style);
   });
 
   useEffect(() => {
@@ -157,7 +171,7 @@ export default function BrickVolley({ back, onScore }) {
       }
       const next = g.bricks.filter((b) => b.hp).length;
       if (g.phase !== "flight" || count !== next) refresh();
-      else if (ctx) paint(ctx, g);
+      else if (ctx) paint(ctx, g, style);
       count = next;
       if (g.phase === "flight") frame = requestAnimationFrame(animate);
     };
@@ -170,7 +184,25 @@ export default function BrickVolley({ back, onScore }) {
       window.removeEventListener("blur", pause);
       document.removeEventListener("visibilitychange", pause);
     };
-  }, [g, flight, paused]);
+  }, [g, flight, paused, style]);
+
+  // Keep the aim line and the waiting ball moving between shots.
+  useEffect(() => {
+    if (g.phase !== "aim" || locker || still()) return;
+    const ctx = canvas.current.getContext("2d");
+    if (!ctx) return;
+    let frame,
+      last = 0;
+    const animate = (now) => {
+      if (now - last > 30) {
+        last = now;
+        paint(ctx, g, style);
+      }
+      frame = requestAnimationFrame(animate);
+    };
+    frame = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frame);
+  }, [g, g.phase, locker, style]);
 
   useEffect(() => {
     if (!cleared) return;
@@ -179,12 +211,26 @@ export default function BrickVolley({ back, onScore }) {
     save(key, next);
     setBest(next);
     onScore?.(next.reduce((sum, n) => sum + (n === null ? 0 : Math.max(100, 2000 - 50 * n)), 0));
+    if (starsFor(g.index, g.shots) > starsFor(g.index, g.prior)) confetti();
   }, [cleared, g]);
+
+  function toggleAll() {
+    save(allKey, !all);
+    setAll(!all);
+    equip(validStyle(style, best, !all));
+    if (!all) confetti();
+  }
+
+  function equip(change) {
+    const next = { ...style, ...change };
+    setStyle(next);
+    save(styleKey, next);
+  }
 
   function start(i) {
     drag.current = null;
     setPaused(false);
-    setGame(newBoard(i));
+    setGame({ ...newBoard(i), prior: best[i] });
   }
   function fire() {
     launchVolley(g);
@@ -216,27 +262,34 @@ export default function BrickVolley({ back, onScore }) {
   return (
     <div className="ricochet nr-volley" style={{ "--nr-accent": "#ffda68" }}>
       <div className="nr-console">
-        <div className="nr-topbar">
+        <div className="nv-header">
           <button
-            className="btn"
+            className="nv-back"
+            aria-label="Back to Paddle modes"
+            title="Paddle modes"
             onClick={() => {
               if (flight) setPaused(true);
               back();
             }}
           >
-            ← Paddle modes
+            ←
           </button>
-          <strong>Brick Volley</strong>
-        </div>
-        <div className="nr-stage">
           <div>
-            <span className="nr-sector-number">{String(g.index + 1).padStart(2, "0")}</span>
-            <div>
-              <strong>{levels[g.index]}</strong>
-              <span>
-                {remaining} bricks · {g.shots} volleys
+            <strong>{levels[g.index]}</strong>
+            <span>
+              <span className="nv-wide">
+                {remaining} {remaining === 1 ? "brick" : "bricks"} ·{" "}
               </span>
-            </div>
+              {g.shots} <span className="nv-word">{g.shots === 1 ? "volley" : "volleys"}</span> ·{" "}
+              {reach ? (
+                <b title={`Finish within ${targets[g.index][reach - 1]} volleys for ${reach} of 3 stars`}>
+                  {"★".repeat(reach)}
+                  <i>{"★".repeat(3 - reach)}</i> by {targets[g.index][reach - 1]}
+                </b>
+              ) : (
+                "no stars left"
+              )}
+            </span>
           </div>
           <select
             aria-label="Choose level"
@@ -245,8 +298,8 @@ export default function BrickVolley({ back, onScore }) {
             onChange={(e) => start(Number(e.target.value))}
           >
             {levels.map((name, i) => (
-              <option key={name} value={i} disabled={i > 0 && best[i - 1] === null}>
-                {best[i] != null ? "✓ " : ""}Level {i + 1} / 15
+              <option key={name} value={i} disabled={i > 0 && !isCleared(i - 1)}>
+                {starsFor(i, best[i]) ? `L${i + 1} ${"★".repeat(starsFor(i, best[i]))}` : `Level ${i + 1}`}
               </option>
             ))}
           </select>
@@ -284,14 +337,84 @@ export default function BrickVolley({ back, onScore }) {
             <div className="nv-overlay" role="status">
               <strong>{paused ? "Paused" : last ? "All 15 levels clear!" : "Level clear!"}</strong>
               {cleared && (
-                <span>
-                  {g.shots} volleys · Best {best[g.index] ?? g.shots}
-                </span>
+                <>
+                  <div className="nv-stars" aria-label={`${stars} of 3 stars`}>
+                    {targets[g.index].map((goal, i) => (
+                      <span key={goal} className={i < stars ? "is-won" : ""}>
+                        ★<small>≤{goal}</small>
+                      </span>
+                    ))}
+                  </div>
+                  <span>
+                    {g.shots} {g.shots === 1 ? "volley" : "volleys"} · Best{" "}
+                    {Math.min(best[g.index] ?? g.shots, g.shots)}
+                  </span>
+                  {fresh.length > 0 && (
+                    <>
+                      <em>New! Tap to equip</em>
+                      <div className="nv-won">
+                        {fresh.map((slot) => (
+                          <UnlockTile
+                            key={slot}
+                            slot={slot}
+                            style={g.index + 1}
+                            best={best}
+                            equipped={style[slot] === g.index + 1}
+                            onEquip={equip}
+                          />
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  {stars < 3 && (
+                    <span>
+                      Finish in {targets[g.index][stars]} or fewer to unlock {styles[g.index + 1][slots[stars]]}
+                    </span>
+                  )}
+                </>
               )}
               <button className="btn" onClick={() => (paused ? setPaused(false) : start(last ? 0 : g.index + 1))}>
                 {paused ? "Resume" : last ? "Play again" : "Next level →"}
               </button>
             </div>
+          )}
+        </div>
+        <div className="nv-powers" role="group" aria-label="Boosts">
+          {Object.keys(boosts).map((id) => {
+            const charges = g.rewards.filter((power) => power === id).length;
+            return (
+              <button
+                key={id}
+                aria-label={`${icons[id].name}: ${boosts[id]}${charges ? ` ${charges} bonus ready.` : ""}`}
+                title={`${icons[id].name}: ${boosts[id]}`}
+                style={{ color: icons[id].color }}
+                disabled={flight || cleared || (g.used.includes(id) && !charges)}
+                aria-pressed={g.power === id}
+                onClick={() => {
+                  g.power = g.power === id ? null : id;
+                  refresh();
+                }}
+              >
+                <BoostIcon id={id} />
+                {charges > 0 && <small className="nv-charge">+{charges}</small>}
+              </button>
+            );
+          })}
+        </div>
+        <div className="nv-help" role="status">
+          {pickup ? (
+            <>
+              <strong style={{ color: icons[pickup].color }}>{icons[pickup].name}</strong>
+              {(flight || g.rewards.includes(pickup)) && (
+                <span className="nv-when">{flight ? "Up next" : "Bonus ready"}</span>
+              )}
+              {" · "}
+              {boosts[pickup]}
+            </>
+          ) : flight ? (
+            "Break bricks to earn bonus boosts."
+          ) : (
+            "Drag to aim, release to fire. Icons add a boost."
           )}
         </div>
         <div className="nv-actions">
@@ -316,46 +439,35 @@ export default function BrickVolley({ back, onScore }) {
               <button className="btn" disabled={cleared} onClick={fire}>
                 Fire ×{volleySize(g)}
               </button>
-              <button className="btn" onClick={() => start(g.index)}>
-                Retry
+              <button
+                className="btn nv-open-locker"
+                aria-label="Balls and trails"
+                title="Balls and trails"
+                onClick={() => setLocker(true)}
+              >
+                <Preview slot="ball" style={style.ball} width={40} height={40} />
+              </button>
+              <button
+                className="btn nv-retry"
+                aria-label="Retry level"
+                title="Retry"
+                onClick={() => start(g.index)}
+              >
+                ↻
               </button>
             </>
           )}
-          {pickup ? (
-            <span className="nv-pickup" role="status" style={{ color: icons[pickup].color }}>
-              {flight ? "Up next" : g.rewards.includes(pickup) ? "Bonus ready" : "Ready"}
-              <strong>{icons[pickup].name}</strong>
-            </span>
-          ) : (
-            <span>Best {best[g.index] ?? "—"}</span>
-          )}
         </div>
-        <div className="nv-powers" role="group" aria-label="Boosts">
-          {Object.keys(boosts).map((id) => (
-            <button
-              key={id}
-              className="btn"
-              title={icons[id].name + " — " + boosts[id]}
-              disabled={flight || cleared || (g.used.includes(id) && !g.rewards.includes(id))}
-              aria-pressed={g.power === id}
-              onClick={() => {
-                g.power = g.power === id ? null : id;
-                refresh();
-              }}
-            >
-              <b style={{ color: icons[id].color }}>{icons[id].glyph}</b>
-              {icons[id].name}
-              {g.rewards.includes(id) && (
-                <small className="nv-charge">+{g.rewards.filter((power) => power === id).length}</small>
-              )}
-            </button>
-          ))}
-        </div>
-        <div className="nv-help" aria-live="polite">
-          {g.power
-            ? boosts[g.power]
-            : "Drag to aim, release to fire. Pick a boost above or break a brick to earn your first bonus."}
-        </div>
+        {locker && (
+          <BallLocker
+            best={best}
+            all={all}
+            equipped={style}
+            onEquip={equip}
+            onToggleAll={toggleAll}
+            onClose={() => setLocker(false)}
+          />
+        )}
         <details>
           <summary>How to play</summary>
           <p>
@@ -363,10 +475,14 @@ export default function BrickVolley({ back, onScore }) {
             sets the next launch position. Recall ends the volley early.
           </p>
           <p>
-            Start each level with 25 balls. Earn 2 per broken brick up to {MAX_BALLS}, even if you recall. Split
-            Signal triples your current count for one shot. Each boost recharges next level. Break your first brick
-            and every 8 more to earn extra boosts. They equip automatically for the next volley. Switch boosts to
-            save a bonus for later.
+            Start level 1 with {START_BALLS} balls, plus one more for each level after it. Earn 2 per broken brick
+            up to {MAX_BALLS}, even if you recall. Split Signal triples your current count for one shot. Each boost
+            recharges next level. Break your first brick and every 8 more to earn extra boosts. They equip
+            automatically for the next volley. Switch boosts to save a bonus for later.
+          </p>
+          <p>
+            Each level has three star goals. One star unlocks a new ball, two its aim line, and three its flight
+            trail. Tap the ball beside the retry button to see and equip your collection.
           </p>
           <p>
             Use ← / → to aim, Shift for fine control, Space to shoot or recall, and P to pause with the board

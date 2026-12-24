@@ -22,16 +22,16 @@ export const levels = [
 ];
 
 export const boosts = {
-  wide: "Stretch your shots to double width and deal double damage.",
+  wide: "Stretch your shots to double width and deal triple damage.",
   slow: "Time Warp slows the volley and triples impact damage.",
   shield: "Bounce every ball off the floor once.",
   multiball: "Fire three streams in a fan.",
   laser: "Twin beams clear two lanes along your aim.",
   fire: "Punch through bricks for 6 damage each.",
-  magnet: "Home in on a nearby brick on the first two bounces.",
-  life: "Play a free volley without adding to your count.",
+  magnet: "Home in on a nearby brick on the first four bounces.",
+  life: "Play a free volley and keep 10 extra balls.",
   bomb: "Blast nearby bricks for 3 damage on every hit.",
-  storm: "Strike every brick for 2 damage before launch.",
+  storm: "Strike every brick before launch, harder on later levels.",
 };
 export const icons = {
   ...POWERUPS,
@@ -41,8 +41,13 @@ export const icons = {
 
 const drops = ["fire", "multiball", "bomb", "laser", "shield", "magnet", "wide", "slow", "storm", "life"];
 
+// Brick health per level, tuned with 100,000 simulated games so the volleys
+// needed rise steadily. Layouts that shield their upper bricks (Chevron, Helix,
+// The Crown, Pulse Maze) play far harder than their health suggests.
+const toughness = [10, 10, 12, 14, 14, 17, 14, 14, 14, 18, 14, 12, 20, 12, 20];
+
 function formation(index) {
-  const multiplier = 10 + Math.round((10 * index) / (levels.length - 1));
+  const multiplier = toughness[index];
   const bricks = [];
   function add(x, y, angle = 0) {
     const base = 1 + Math.floor((index * 1.8 + 3) * (0.35 + ((bricks.length * 17 + index) % 23) / 24));
@@ -126,6 +131,7 @@ function formation(index) {
 }
 
 export const MAX_BALLS = 102;
+export const START_BALLS = 25;
 
 export function volleySize(g) {
   return g.ballCount * (g.power === "multiball" ? 3 : 1);
@@ -138,7 +144,7 @@ export function newBoard(index) {
     angle: 0.18,
     x: W / 2,
     shots: 0,
-    ballCount: 25,
+    ballCount: START_BALLS + index,
     balls: [],
     phase: "aim",
     power: null,
@@ -175,9 +181,10 @@ export function launchVolley(g) {
   }
   // Lock this train before any instant boost can earn balls for the next one.
   g.launchCount = g.ballCount;
+  if (g.power === "life") g.ballCount = Math.min(MAX_BALLS, g.ballCount + 10);
   g.elapsed = g.sent = 0;
   g.landing = null;
-  if (g.power === "storm") for (const b of g.bricks) damage(g, b, 2);
+  if (g.power === "storm") for (const b of g.bricks) damage(g, b, Math.ceil(toughness[g.index] / 2));
   if (g.power === "laser") {
     for (const offset of [-19, 19]) {
       const x = g.x + offset;
@@ -258,14 +265,14 @@ function move(g, p) {
     p.dx -= 2 * dot * nx;
     p.dy -= 2 * dot * ny;
     bounce = true;
-    damage(g, b, g.power === "wide" ? 2 : g.power === "slow" ? 3 : 1);
+    damage(g, b, g.power === "wide" ? 3 : g.power === "slow" ? 3 : 1);
     if (g.power === "bomb")
       for (const other of g.bricks) {
         if (other !== b && Math.hypot(other.x - b.x, other.y - b.y) < 58) damage(g, other, 3);
       }
     break;
   }
-  if (bounce && g.power === "magnet" && p.redirects < 2) {
+  if (bounce && g.power === "magnet" && p.redirects < 4) {
     p.redirects++;
     let best = Infinity;
     for (const b of g.bricks) {
