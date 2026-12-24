@@ -45,7 +45,7 @@ function paint(ctx, g) {
     ctx.stroke();
     ctx.rotate(-b.angle);
     ctx.fillStyle = "white";
-    ctx.fillText(b.hp, 0, 0);
+    ctx.fillText(b.hp, 0, 0, 21);
     ctx.restore();
   }
   function dot(x, y, r, color) {

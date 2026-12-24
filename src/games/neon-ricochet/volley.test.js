@@ -2,14 +2,24 @@ import { describe, expect, it } from "vitest";
 import { BASE, volleySize, levels, newBoard, launchVolley, tick, recall, guide, boosts } from "./volley";
 
 describe("Brick Volley", () => {
-  it("clears 15 distinct boards with legal shots", () => {
+  it("scales brick health from 10× on the opening board to 20× on the last", () => {
+    const range = (index) => {
+      const hp = newBoard(index).bricks.map((b) => b.hp);
+      return [Math.min(...hp), Math.max(...hp)];
+    };
+    expect(range(0)).toEqual([20, 40]);
+    expect(range(7)).toEqual([90, 300]);
+    expect(range(14)).toEqual([200, 720]);
+  });
+
+  it("clears 15 distinct boards with legal shots", { timeout: 60000 }, () => {
     expect(levels).toHaveLength(15);
     const layouts = new Set();
     levels.forEach((name, i) => {
       const g = newBoard(i);
       layouts.add(JSON.stringify(g.bricks.map((b) => [b.x, b.y])));
       const powers = ["storm", "bomb", "fire", "laser", "magnet", "multiball", "slow", "shield", "wide", "life"];
-      for (let turn = 0; turn < 60 && g.phase !== "clear"; turn++) {
+      for (let turn = 0; turn < 500 && g.phase !== "clear"; turn++) {
         const b = g.bricks.filter((b) => b.hp).at(-1);
         g.angle = Math.atan2(b.x - g.x, BASE - b.y);
         g.power = powers[turn] ?? null;
@@ -37,6 +47,7 @@ describe("Brick Volley", () => {
   });
   it("banks destroyed bricks for the next volley, including after recall", () => {
     const g = newBoard(0);
+    g.bricks[0].hp = 2;
     g.power = "storm";
     guide(g);
     expect(g.ballCount).toBe(25);

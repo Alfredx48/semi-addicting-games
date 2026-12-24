@@ -40,9 +40,11 @@ export const icons = {
 };
 
 function formation(index) {
+  const multiplier = 10 + Math.round((10 * index) / (levels.length - 1));
   const bricks = [];
   function add(x, y, angle = 0) {
-    const hp = 1 + Math.floor((index * 1.8 + 3) * (0.35 + ((bricks.length * 17 + index) % 23) / 24));
+    const base = 1 + Math.floor((index * 1.8 + 3) * (0.35 + ((bricks.length * 17 + index) % 23) / 24));
+    const hp = base * multiplier;
     bricks.push({ x, y, c: Math.cos(angle), s: Math.sin(angle), angle, hp, max: hp, flash: 0 });
   }
   function ring(radius, count, offset, gap, x = 210, y = 212) {
