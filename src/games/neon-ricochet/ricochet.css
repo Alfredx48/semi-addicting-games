@@ -233,12 +233,36 @@
 .nv-powers button[aria-pressed="true"]::after { content: ""; position: absolute; bottom: 0; width: 16px; height: 3px; border-radius: 2px; background: currentColor; }
 .nv-powers button:disabled { cursor: default; }
 .nv-powers button:disabled svg { opacity: .3; }
+/* A waiting bonus stays bright, even while the balls are flying */
+.nv-powers .has-bonus svg, .nv-powers .has-bonus:disabled svg { opacity: 1; animation: nv-bonus 1.3s ease-in-out infinite; }
+@keyframes nv-bonus { 50% { transform: scale(1.28); filter: drop-shadow(0 0 8px currentColor); } }
+/* Ring that bursts from the icon when the new power-up lands on it */
+.nv-powers i { position: absolute; width: 34px; height: 34px; border: 3px solid currentColor; border-radius: 50%; pointer-events: none; animation: nv-land .6s 1.5s both; }
+@keyframes nv-land { from { opacity: 1; transform: scale(.4); } to { opacity: 0; transform: scale(2.4); } }
+.nv-board { z-index: 1; }
+.nv-drop { position: absolute; z-index: 1; width: 0; height: 0; pointer-events: none; animation: nv-drop 1.7s both; }
+.nv-drop b { position: absolute; transform: translate(-50%, -50%); box-sizing: border-box; width: 62px; height: 62px; display: grid; place-items: center; border: 3px solid currentColor; border-radius: 50%; background: #0b1022f2; box-shadow: 0 0 26px currentColor, inset 0 0 14px currentColor; }
+.nv-drop svg { width: 36px; height: 36px; }
+.nv-drop span { position: absolute; top: 37px; transform: translateX(-50%); padding: 4px 12px 6px; border-radius: 12px; background: #0b1022f2; font: 800 1.15rem/1.15 var(--display); white-space: nowrap; text-align: center; animation: nv-drop-name 1.7s both; }
+.nv-drop small { display: block; font: 700 .7rem system-ui, sans-serif; color: #fff; }
+@keyframes nv-drop {
+  0% { transform: scale(0); opacity: 0; }
+  12% { transform: scale(1.35); opacity: 1; }
+  20%, 66% { transform: scale(1); opacity: 1; animation-timing-function: cubic-bezier(.6, 0, .9, .5); }
+  96% { transform: translate(var(--dx), var(--dy)) scale(.4); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(.4); opacity: 0; }
+}
+@keyframes nv-drop-name { 0%, 62% { opacity: 1; } 70%, 100% { opacity: 0; } }
 .nv-back:focus-visible, .nv-powers button:focus-visible { outline: 2px solid var(--nr-accent); outline-offset: -2px; border-radius: 8px; }
-.nv-charge { position: absolute; top: -2px; right: -1px; padding: 1px 3px; background: #ffda68; color: #151227; border-radius: 7px; font-size: .62rem; line-height: 1.2; font-weight: 800; }
+.nv-charge { position: absolute; top: -2px; right: -1px; padding: 1px 3px; background: #ffda68; color: #151227; border-radius: 7px; font-size: .72rem; line-height: 1.2; font-weight: 800; z-index: 1; }
 .nv-help,.nr-volley details { color: var(--nr-muted); font-size: .8rem; }
 .nv-help { min-height: 2.6em; line-height: 1.3; text-align: center; }
 .nv-help span { margin-left: 8px; }
-@media (prefers-reduced-motion: reduce) { .nv-powers svg { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .nv-powers svg { transition: none; }
+  .nv-powers .has-bonus svg, .nv-powers .has-bonus:disabled svg { animation: none; }
+  .nv-powers i { display: none; }
+}
 .frame.full .nr-volley .nr-console { overflow: auto; }
 .frame.full .nr-volley .nr-console > * { flex-shrink: 0; }
 .frame.full .nr-volley .nv-board { width: min(100%,max(210px,(100cqh - 236px) * .7636)); }

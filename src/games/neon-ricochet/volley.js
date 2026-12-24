@@ -40,6 +40,9 @@ export const icons = {
 };
 
 const drops = ["fire", "multiball", "bomb", "laser", "shield", "magnet", "wide", "slow", "storm", "life"];
+// A bonus drops on the first broken brick and on every eighth after it.
+export const bonusesEarned = (g) => Math.ceil(g.broken / 8);
+export const bonusAt = (n) => drops[n % drops.length];
 
 // Brick health per level, tuned with 100,000 simulated games so the volleys
 // needed rise steadily. Layouts that shield their upper bricks (Chevron, Helix,
@@ -201,7 +204,7 @@ function damage(g, b, n) {
   b.hp = Math.max(0, b.hp - n);
   b.flash = 0.09;
   if (!b.hp) {
-    const reward = g.broken % 8 === 0 ? drops[(g.broken / 8) % drops.length] : null;
+    const reward = g.broken % 8 === 0 ? bonusAt(g.broken / 8) : null;
     if (reward) g.rewards.push(reward);
     g.broken++;
     g.ballCount = Math.min(MAX_BALLS, g.ballCount + 2);

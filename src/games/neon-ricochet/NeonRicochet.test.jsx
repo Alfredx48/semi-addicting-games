@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import NeonRicochet from "./NeonRicochet.jsx";
 import { aim } from "./engine";
@@ -124,4 +124,19 @@ it("opens every style after seven taps on the collection title, and closes them 
   tap(7);
   expect(infinity().disabled).toBe(true);
   expect(screen.getByRole("button", { name: "Ball: Starter Ball" }).getAttribute("aria-pressed")).toBe("true");
+});
+
+it("announces an earned power-up on the board, then puts it away once it lands", () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  localStorage.setItem("sag:ricochet-volley", "true");
+  const { container } = render(<NeonRicochet />);
+  fireEvent.click(screen.getByRole("button", { name: /Pulse Cannons/ }));
+  expect(container.querySelector(".nv-drop")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /Fire ×25/ }));
+  const drop = container.querySelector(".nv-drop");
+  expect(drop.textContent).toBe("Power-up!Fireball");
+  expect(screen.getByRole("button", { name: /^Fireball/ }).className).toBe("has-bonus");
+  act(() => vi.advanceTimersByTime(1700));
+  expect(container.querySelector(".nv-drop")).toBeNull();
+  vi.useRealTimers();
 });

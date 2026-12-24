@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { confetti } from "../../lib/confetti";
+import { playSound } from "../../lib/sound";
 import { load, save } from "../../lib/storage";
 import BoostIcon from "./BoostIcon";
 import BallLocker, { Preview, UnlockTile } from "./BallLocker";
@@ -15,6 +16,8 @@ import {
   volleySize,
   levels,
   boosts,
+  bonusAt,
+  bonusesEarned,
   icons,
   newBoard,
   guide,
@@ -97,10 +100,6 @@ function paint(ctx, g, style) {
     ctx.restore();
   }
   for (const s of g.sparks) {
-    if (s.reward) {
-      ctx.fillStyle = icons[s.reward].color;
-      ctx.fillText("+ " + icons[s.reward].name, clamp(s.x, 70, W - 70), Math.max(14, s.y - 45 + s.time * 100));
-    }
     for (let i = 0; i < 8; i++) {
       const r = 90 * (0.32 - s.time);
       dot(s.x + r * Math.sin(i * 0.785), s.y + r * Math.cos(i * 0.785), s.time * 8, "#e8baff");
@@ -136,6 +135,9 @@ export default function BrickVolley({ back, onScore }) {
   const [style, setStyle] = useState(() => validStyle(load(styleKey, null), best, all));
   const [locker, setLocker] = useState(false);
   const canvas = useRef(null);
+  const tray = useRef(null);
+  const [drops, setDrops] = useState([]);
+  const seen = useRef({ g: null, earned: 0, free: 0, timers: [] });
   const drag = useRef(null);
   const [paused, setPaused] = useState(false);
   const [, redraw] = useState(0);
@@ -185,6 +187,51 @@ export default function BrickVolley({ back, onScore }) {
       document.removeEventListener("visibilitychange", pause);
     };
   }, [g, flight, paused, style]);
+
+  // Each new bonus pops out of its brick, shows its name, then flies to its icon.
+  const earned = bonusesEarned(g);
+  useLayoutEffect(() => {
+    const before = seen.current;
+    if (before.g !== g) {
+      before.timers.forEach(clearTimeout);
+      seen.current = { g, earned, free: 0, timers: [] };
+      setDrops([]);
+      return;
+    }
+    if (earned <= before.earned || g.phase === "clear") return;
+    const board = canvas.current.getBoundingClientRect();
+    const now = performance.now();
+    for (let n = before.earned; n < earned; n++) {
+      const power = bonusAt(n);
+      const brick = g.sparks.findLast?.((s) => s.reward === power) ?? { x: W / 2, y: H / 2 };
+      const icon = tray.current.children[Object.keys(boosts).indexOf(power)].getBoundingClientRect();
+      const x = clamp((brick.x / W) * board.width, 90, Math.max(90, board.width - 90));
+      const y = clamp((brick.y / H) * board.height, 70, Math.max(70, board.height - 90));
+      const start = Math.max(now, before.free);
+      before.free = start + 1000;
+      const drop = {
+        id: n,
+        power,
+        style: {
+          left: x,
+          top: y,
+          color: icons[power].color,
+          "--dx": `${icon.x + icon.width / 2 - board.x - x}px`,
+          "--dy": `${icon.y + icon.height / 2 - board.y - y}px`,
+        },
+      };
+      // Timers rather than animation events: reduced motion turns every animation off
+      const show = () => {
+        setDrops((old) => [...old, drop]);
+        playSound("powerup");
+      };
+      if (start > now) before.timers.push(setTimeout(show, start - now));
+      else show();
+      before.timers.push(setTimeout(() => setDrops((old) => old.filter((d) => d !== drop)), start - now + 1700));
+    }
+    before.earned = earned;
+  }, [g, earned]);
+  useEffect(() => () => seen.current.timers.forEach(clearTimeout), []);
 
   // Keep the aim line and the waiting ball moving between shots.
   useEffect(() => {
@@ -333,6 +380,18 @@ export default function BrickVolley({ back, onScore }) {
               }
             }}
           />
+          {!cleared &&
+            drops.map(({ id, power, style: place }) => (
+              <div key={id} className="nv-drop" style={place} aria-hidden="true">
+                <b>
+                  <BoostIcon id={power} />
+                </b>
+                <span>
+                  <small>Power-up!</small>
+                  {icons[power].name}
+                </span>
+              </div>
+            ))}
           {(paused || cleared) && (
             <div className="nv-overlay" role="status">
               <strong>{paused ? "Paused" : last ? "All 15 levels clear!" : "Level clear!"}</strong>
@@ -379,12 +438,13 @@ export default function BrickVolley({ back, onScore }) {
             </div>
           )}
         </div>
-        <div className="nv-powers" role="group" aria-label="Boosts">
+        <div className="nv-powers" ref={tray} role="group" aria-label="Boosts">
           {Object.keys(boosts).map((id) => {
             const charges = g.rewards.filter((power) => power === id).length;
             return (
               <button
                 key={id}
+                className={charges ? "has-bonus" : undefined}
                 aria-label={`${icons[id].name}: ${boosts[id]}${charges ? ` ${charges} bonus ready.` : ""}`}
                 title={`${icons[id].name}: ${boosts[id]}`}
                 style={{ color: icons[id].color }}
@@ -396,6 +456,11 @@ export default function BrickVolley({ back, onScore }) {
                 }}
               >
                 <BoostIcon id={id} />
+                {drops
+                  .filter((d) => d.power === id)
+                  .map((d) => (
+                    <i key={d.id} />
+                  ))}
                 {charges > 0 && <small className="nv-charge">+{charges}</small>}
               </button>
             );
