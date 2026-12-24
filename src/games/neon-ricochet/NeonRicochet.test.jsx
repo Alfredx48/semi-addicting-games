@@ -57,3 +57,26 @@ describe("Neon Ricochet screen", () => {
     expect(localStorage.getItem("sag:ricochet-ship")).toBe('"bulwark"');
   });
 });
+
+it("switches to Brick Volley, spends a boost, and keeps both games on return", () => {
+  render(<NeonRicochet />);
+  fireEvent.click(screen.getByRole("button", { name: /Brick Volley/ }));
+  const boost = () => screen.getByRole("button", { name: /Split Signal/ });
+  fireEvent.click(boost());
+  fireEvent.click(screen.getByRole("button", { name: /Fire ×75/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Recall/ }));
+  expect(boost().disabled).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: /Paddle modes/ }));
+  expect(screen.getByRole("button", { name: /Launch ball/ })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /Brick Volley/ }));
+  expect(boost().disabled).toBe(true);
+});
+
+it("resumes the next unlocked volley level", () => {
+  localStorage.setItem("sag:ricochet-volley", "true");
+  localStorage.setItem("sag:ricochet-volley-records", "[4,3]");
+  render(<NeonRicochet />);
+  const select = screen.getByRole("combobox", { name: "Choose level" });
+  expect(select.value).toBe("2");
+  expect(select.options[3].disabled).toBe(true);
+});

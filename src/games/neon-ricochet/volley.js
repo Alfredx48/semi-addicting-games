@@ -1,0 +1,310 @@
+import { clamp, POWERUPS } from "./engine.js";
+
+export const W = 420,
+  H = 550,
+  BASE = 529;
+export const levels = [
+  "Open Orbit",
+  "Chevron",
+  "Twin Suns",
+  "Diamond Mine",
+  "Slipstream",
+  "Star Gate",
+  "Binary Code",
+  "Crosswinds",
+  "Afterglow",
+  "Supercluster",
+  "Helix",
+  "The Crown",
+  "Event Horizon",
+  "Pulse Maze",
+  "Infinite Orbit",
+];
+
+export const boosts = {
+  wide: "Stretch your shots to double width and deal double damage.",
+  slow: "Time Warp slows the volley and triples impact damage.",
+  shield: "Bounce every ball off the floor once.",
+  multiball: "Fire three streams in a fan.",
+  laser: "Twin beams clear two lanes along your aim.",
+  fire: "Punch through bricks for 6 damage each.",
+  magnet: "Home in on a nearby brick on the first two bounces.",
+  life: "Play a free volley without adding to your count.",
+  bomb: "Blast nearby bricks for 3 damage on every hit.",
+  storm: "Strike every brick for 2 damage before launch.",
+};
+export const icons = {
+  ...POWERUPS,
+  bomb: { name: "Shockwave", glyph: "◎", color: "#ff92dc" },
+  storm: { name: "Ion Storm", glyph: "ϟ", color: "#85ffe0" },
+};
+
+function formation(index) {
+  const bricks = [];
+  function add(x, y, angle = 0) {
+    const hp = 1 + Math.floor((index * 1.8 + 3) * (0.35 + ((bricks.length * 17 + index) % 23) / 24));
+    bricks.push({ x, y, c: Math.cos(angle), s: Math.sin(angle), angle, hp, max: hp, flash: 0 });
+  }
+  function ring(radius, count, offset, gap, x = 210, y = 212) {
+    for (let i = gap; i < count; i++) {
+      const a = offset + (i * 2 * Math.PI) / count;
+      add(x + radius * Math.cos(a), y + radius * Math.sin(a), a);
+    }
+  }
+  const grid = (test) => {
+    for (let y = -5; y <= 5; y++)
+      for (let x = -6; x <= 6; x++) {
+        if (test(x, y, Math.abs(x), Math.abs(y))) add(210 + x * 29, 209 + y * 29);
+      }
+  };
+  switch (index) {
+    case 0:
+      ring(61, 12, 0, 0);
+      ring(126, 26, 1.15, 4);
+      break;
+    case 1:
+      grid((x, y, a) => Math.abs(a + y) <= 1 || a + y === 5);
+      break;
+    case 2:
+      for (const x of [110, 310]) {
+        ring(85, 17, x / 100, 2, x);
+        ring(41, 7, 0, 0, x);
+      }
+      break;
+    case 3:
+      grid((x, y, a, b) => [1, 3, 5, 6].includes(a + b));
+      break;
+    case 4:
+      grid((x, y) => Math.abs(y - Math.round(2 * Math.sin(x * 0.7))) % 4 < 2);
+      break;
+    case 5:
+      ring(53, 10, 0, 0);
+      ring(108, 22, 3, 3);
+      ring(168, 35, 1.35, 3);
+      break;
+    case 6:
+      grid((x, y, a, b) => a % 3 === 0 || (b % 3 === 1 && a !== 2));
+      break;
+    case 7:
+      grid((x, y, a, b) => Math.abs(a - b) < 2 || (!x && b > 2) || (!y && a > 2));
+      break;
+    case 8:
+      grid((x, y, a, b) => (a * a + b * b <= 34 && a * a + b * b >= 16) || a + b <= 2);
+      break;
+    case 9:
+      for (const x of [112, 308])
+        for (const y of [113, 309]) {
+          ring(82, 16, (x + y) / 90, 2, x, y);
+          ring(39, 7, 0, 0, x, y);
+        }
+      break;
+    case 10:
+      grid((x, y, a) => Math.abs(a - Math.abs(4 * Math.sin(y * 0.62))) <= 1.6 || a === 6);
+      break;
+    case 11:
+      grid((x, y, a) => y >= -4 + 2 * (a % 3) && y !== 3 && (y < 3 || a < 6));
+      break;
+    case 12:
+      ring(42, 8, 0, 0);
+      ring(87, 17, 0, 2);
+      ring(132, 27, 3, 2);
+      ring(179, 37, 1.5, 2);
+      break;
+    case 13:
+      grid((x, y, a, b) => (a % 2 === 0 ? y !== (a % 4 ? 4 : -4) : b === 5 || y === 0));
+      break;
+    case 14:
+      add(210, 212);
+      for (let i = 1; i <= 5; i++) ring(37 * i, 7 * i, i * 1.5, i === 1 ? 0 : 2);
+      break;
+  }
+  return bricks;
+}
+
+export const MAX_BALLS = 102;
+
+export function volleySize(g) {
+  return g.ballCount * (g.power === "multiball" ? 3 : 1);
+}
+
+export function newBoard(index) {
+  return {
+    index,
+    bricks: formation(index),
+    angle: 0.18,
+    x: W / 2,
+    shots: 0,
+    ballCount: 25,
+    balls: [],
+    phase: "aim",
+    power: null,
+    used: [],
+    elapsed: 0,
+    sparks: [],
+    beams: [],
+  };
+}
+
+function ball(g, offset = 0) {
+  return {
+    x: g.x,
+    y: BASE,
+    dx: Math.sin(g.angle + offset),
+    dy: -Math.cos(g.angle + offset),
+    radius: g.power === "wide" ? 9 : 4.5,
+    saved: false,
+    redirects: 0,
+    inside: new Set(),
+  };
+}
+
+export function launchVolley(g) {
+  if (g.phase !== "aim") return;
+  g.phase = "flight";
+  if (g.power !== "life") g.shots++;
+  if (g.power) g.used.push(g.power);
+  // Lock this train before any instant boost can earn balls for the next one.
+  g.launchCount = g.ballCount;
+  g.elapsed = g.sent = 0;
+  g.landing = null;
+  if (g.power === "storm") for (const b of g.bricks) damage(g, b, 2);
+  if (g.power === "laser") {
+    for (const offset of [-19, 19]) {
+      const x = g.x + offset;
+      g.beams.push({ x, angle: g.angle });
+      for (const b of g.bricks) {
+        if (Math.abs((b.x - x) * Math.cos(g.angle) + (b.y - BASE) * Math.sin(g.angle)) < 18) damage(g, b, b.hp);
+      }
+    }
+  }
+}
+
+function damage(g, b, n) {
+  if (!b.hp) return;
+  b.hp = Math.max(0, b.hp - n);
+  b.flash = 0.09;
+  if (!b.hp) {
+    g.ballCount = Math.min(MAX_BALLS, g.ballCount + 2);
+    g.sparks.push({ x: b.x, y: b.y, time: 0.32 });
+  }
+}
+
+// Move in small increments. Resolve contacts in each rotated brick's local axes.
+function move(g, p) {
+  p.x += 3 * p.dx;
+  p.y += 3 * p.dy;
+  const r = p.radius;
+  let bounce = false;
+  if (p.x < r || p.x > W - r) {
+    p.x = clamp(p.x, r, W - r);
+    p.dx *= -1;
+    bounce = true;
+  }
+  if (p.y < r) {
+    p.y = r;
+    p.dy = Math.abs(p.dy);
+    bounce = true;
+  }
+  if (p.y >= BASE && p.dy > 0) {
+    if (g.power !== "shield" || p.saved) return false;
+    p.saved = true;
+    p.dy *= -1;
+    bounce = true;
+  }
+  for (const b of g.bricks) {
+    if (!b.hp) continue;
+    const x = p.x - b.x,
+      y = p.y - b.y;
+    if (Math.abs(x) > 27 || Math.abs(y) > 27) {
+      if (p.inside.size) p.inside.delete(b);
+      continue;
+    }
+    const u = x * b.c + y * b.s,
+      v = y * b.c - x * b.s;
+    const du = u - clamp(u, -12, 12),
+      dv = v - clamp(v, -12, 12);
+    const d = Math.hypot(du, dv);
+    if (d >= r) {
+      p.inside.delete(b);
+      continue;
+    }
+    if (p.inside.has(b)) continue;
+    if (g.power === "fire") {
+      p.inside.add(b);
+      damage(g, b, 6);
+      continue;
+    }
+    if (!d) continue;
+    const nx = (du * b.c - dv * b.s) / d,
+      ny = (dv * b.c + du * b.s) / d;
+    const dot = p.dx * nx + p.dy * ny;
+    p.x += nx * (r - d);
+    p.y += ny * (r - d);
+    if (dot >= 0) continue;
+    p.dx -= 2 * dot * nx;
+    p.dy -= 2 * dot * ny;
+    bounce = true;
+    damage(g, b, g.power === "wide" ? 2 : g.power === "slow" ? 3 : 1);
+    if (g.power === "bomb")
+      for (const other of g.bricks) {
+        if (other !== b && Math.hypot(other.x - b.x, other.y - b.y) < 58) damage(g, other, 3);
+      }
+    break;
+  }
+  if (bounce && g.power === "magnet" && p.redirects < 2) {
+    p.redirects++;
+    let best = Infinity;
+    for (const b of g.bricks) {
+      const d = Math.hypot(b.x - p.x, b.y - p.y);
+      if (b.hp && d > 20 && d < best) {
+        best = d;
+        p.dx = (b.x - p.x) / d;
+        p.dy = (b.y - p.y) / d;
+      }
+    }
+  }
+  return true;
+}
+
+export function guide(g) {
+  // Simulate the lead ball on a copy, including pre-launch damage and piercing.
+  const copy = { ...g, bricks: g.bricks.map((b) => ({ ...b })), used: [], beams: [], sparks: [] };
+  launchVolley(copy);
+  const p = ball(copy),
+    points = [];
+  for (let i = 0; i < 300 && move(copy, p); i++) if (i % 4 === 0) points.push([p.x, p.y]);
+  return points;
+}
+
+export function recall(g) {
+  if (g.phase !== "flight") return;
+  g.x = clamp(g.landing ?? g.x, 24, W - 24);
+  g.phase = g.bricks.some((b) => b.hp) ? "aim" : "clear";
+  g.balls = [];
+  g.sparks = [];
+  for (const b of g.bricks) b.flash = 0;
+  g.beams = [];
+  g.power = null;
+}
+
+// One tick is 1/180 second, independent of display refresh rate.
+export function tick(g) {
+  if (g.phase !== "flight") return;
+  g.elapsed++;
+  if (g.elapsed > 70) g.beams = [];
+  if (g.sent < g.launchCount && g.elapsed % 6 === 1) {
+    g.sent++;
+    g.balls.push(ball(g));
+    if (g.power === "multiball") g.balls.push(ball(g, -0.075), ball(g, 0.075));
+  }
+  for (const b of g.bricks) b.flash = Math.max(0, b.flash - 1 / 180);
+  g.sparks = g.sparks.filter((s) => (s.time -= 1 / 180) > 0);
+  if (g.power !== "slow" || g.elapsed % 3) {
+    g.balls = g.balls.filter((p) => {
+      if (move(g, p)) return true;
+      g.landing ??= p.x;
+      return false;
+    });
+  }
+  if (!g.bricks.some((b) => b.hp) || (g.sent === g.launchCount && !g.balls.length) || g.elapsed >= 2160) recall(g);
+}

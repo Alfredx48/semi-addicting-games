@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import BrickVolley from "./BrickVolley";
+import { Activity, useEffect, useRef, useState } from "react";
 import SoundToggle from "../../components/SoundToggle.jsx";
 import { confetti } from "../../lib/confetti";
 import { isMuted, playSound, toggleMuted } from "../../lib/sound";
@@ -476,6 +477,22 @@ function draw(canvas, run, fx, { lively, paused, easyView }) {
 }
 
 export default function NeonRicochet({ onScore }) {
+  const [volley, setVolley] = useState(() => load("ricochet-volley", false) === true);
+  function switchGame(next) {
+    save("ricochet-volley", next);
+    setVolley(next);
+  }
+  return <>
+    <Activity mode={volley ? "hidden" : "visible"}>
+      <PaddleGame onScore={onScore} openVolley={() => switchGame(true)} />
+    </Activity>
+    <Activity mode={volley ? "visible" : "hidden"}>
+      <BrickVolley onScore={onScore} back={() => switchGame(false)} />
+    </Activity>
+  </>;
+}
+
+function PaddleGame({ onScore, openVolley }) {
   const [selectedShip, setSelectedShip] = useState(() => {
     const saved = load("ricochet-ship", "courier");
     return typeof saved === "string" && Object.hasOwn(SHIPS, saved) ? saved : "courier";
@@ -879,6 +896,7 @@ export default function NeonRicochet({ onScore }) {
             <i aria-hidden="true" />
             {status}
           </span>
+          <button className="btn nv-switch" onClick={() => { if (!isFresh()) pause(); openVolley(); }}>Brick Volley · 15 levels ↗</button>
           <span className="nr-topbar-ship">{SHIPS[hud.ship].name} · {MODES[hud.mode].name}</span>
         </div>
         <dl className="nr-hud">
