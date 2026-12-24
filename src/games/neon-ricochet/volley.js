@@ -39,6 +39,8 @@ export const icons = {
   storm: { name: "Ion Storm", glyph: "ϟ", color: "#85ffe0" },
 };
 
+const drops = ["fire", "multiball", "bomb", "laser", "shield", "magnet", "wide", "slow", "storm", "life"];
+
 function formation(index) {
   const multiplier = 10 + Math.round((10 * index) / (levels.length - 1));
   const bricks = [];
@@ -141,6 +143,8 @@ export function newBoard(index) {
     phase: "aim",
     power: null,
     used: [],
+    rewards: [],
+    broken: 0,
     elapsed: 0,
     sparks: [],
     beams: [],
@@ -164,7 +168,11 @@ export function launchVolley(g) {
   if (g.phase !== "aim") return;
   g.phase = "flight";
   if (g.power !== "life") g.shots++;
-  if (g.power) g.used.push(g.power);
+  if (g.power) {
+    const reward = g.rewards.indexOf(g.power);
+    if (reward >= 0) g.rewards.splice(reward, 1);
+    else g.used.push(g.power);
+  }
   // Lock this train before any instant boost can earn balls for the next one.
   g.launchCount = g.ballCount;
   g.elapsed = g.sent = 0;
@@ -186,8 +194,11 @@ function damage(g, b, n) {
   b.hp = Math.max(0, b.hp - n);
   b.flash = 0.09;
   if (!b.hp) {
+    const reward = g.broken % 8 === 0 ? drops[(g.broken / 8) % drops.length] : null;
+    if (reward) g.rewards.push(reward);
+    g.broken++;
     g.ballCount = Math.min(MAX_BALLS, g.ballCount + 2);
-    g.sparks.push({ x: b.x, y: b.y, time: 0.32 });
+    g.sparks.push({ x: b.x, y: b.y, time: 0.32, reward });
   }
 }
 
@@ -213,7 +224,8 @@ function move(g, p) {
     p.dy *= -1;
     bounce = true;
   }
-  for (const b of g.bricks) {
+  const candidates = g.rows?.[Math.floor(p.y / 54)] ?? g.bricks;
+  for (const b of candidates) {
     if (!b.hp) continue;
     const x = p.x - b.x,
       y = p.y - b.y;
@@ -268,14 +280,41 @@ function move(g, p) {
   return true;
 }
 
+// Track the first ball of each stream while the entire volley changes the board.
 export function guide(g) {
-  // Simulate the lead ball on a copy, including pre-launch damage and piercing.
-  const copy = { ...g, bricks: g.bricks.map((b) => ({ ...b })), used: [], beams: [], sparks: [] };
+  const copy = {
+    ...g,
+    bricks: g.bricks.map((b) => ({ ...b })),
+    balls: [],
+    used: [],
+    rewards: [...g.rewards],
+    beams: [],
+    sparks: [],
+  };
+  // Limit collision checks during drags. Piercing shots also need distant
+  // bricks to clear their contact sets, so they use the full list.
+  if (g.power !== "fire") {
+    copy.rows = Array.from({ length: Math.ceil(H / 54) }, (_, row) =>
+      copy.bricks.filter((b) => Math.abs(b.y - (row * 54 + 27)) <= 54),
+    );
+  }
   launchVolley(copy);
-  const p = ball(copy),
-    points = [];
-  for (let i = 0; i < 300 && move(copy, p); i++) if (i % 4 === 0) points.push([p.x, p.y]);
-  return points;
+  const paths = [];
+  let leads;
+  for (let step = 0; step < 300 && copy.phase === "flight"; ) {
+    tick(copy);
+    if (!leads) {
+      leads = [...copy.balls];
+      for (const p of leads) paths.push([]);
+    }
+    if (!leads.some((p) => copy.balls.includes(p))) break;
+    if (g.power === "slow" && copy.elapsed % 3 === 0) continue;
+    leads.forEach((p, i) => {
+      if (copy.balls.includes(p)) paths[i].push([p.x, p.y]);
+    });
+    step++;
+  }
+  return paths;
 }
 
 export function recall(g) {
@@ -286,7 +325,7 @@ export function recall(g) {
   g.sparks = [];
   for (const b of g.bricks) b.flash = 0;
   g.beams = [];
-  g.power = null;
+  g.power = g.phase === "aim" ? (g.rewards[0] ?? null) : null;
 }
 
 // One tick is 1/180 second, independent of display refresh rate.

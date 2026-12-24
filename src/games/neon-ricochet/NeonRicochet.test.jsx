@@ -80,3 +80,14 @@ it("resumes the next unlocked volley level", () => {
   expect(select.value).toBe("2");
   expect(select.options[3].disabled).toBe(true);
 });
+
+it("shows a laser-earned bonus and equips it on recall", () => {
+  localStorage.setItem("sag:ricochet-volley", "true");
+  render(<NeonRicochet />);
+  fireEvent.click(screen.getByRole("button", { name: /Pulse Cannons/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Fire ×25/ }));
+  expect(screen.getByText("Up next")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /Recall/ }));
+  expect(screen.getByText("Bonus ready")).toBeTruthy();
+  expect(screen.getByRole("button", { name: /Fireball/ }).getAttribute("aria-pressed")).toBe("true");
+});

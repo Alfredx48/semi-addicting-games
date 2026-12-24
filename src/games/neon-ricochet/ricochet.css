@@ -245,3 +245,7 @@
   .nr-volley .nr-stage span { font-size: .73rem; }
   .nr-volley .nr-stage strong { font-size: .9rem; }
 }
+.nv-pickup { text-align: right; font-size: .75rem; }
+.nv-pickup strong { display: block; font-size: .88rem; }
+.nv-powers .btn { position: relative; }
+.nv-charge { position: absolute; top: -4px; right: -2px; padding: 2px 4px; background: #ffda68; color: #151227; border-radius: 8px; font-weight: 800; }

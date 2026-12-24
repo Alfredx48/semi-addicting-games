@@ -34,7 +34,7 @@ describe("Brick Volley", () => {
   it("previews without damaging bricks, launches a train, and recalls", () => {
     const g = newBoard(0);
     const before = JSON.stringify(g);
-    expect(guide(g).length).toBeGreaterThan(10);
+    expect(guide(g)[0].length).toBeGreaterThan(10);
     expect(JSON.stringify(g)).toBe(before);
     launchVolley(g);
     for (let i = 0; i < 145; i++) tick(g);
@@ -45,6 +45,49 @@ describe("Brick Volley", () => {
     expect(g.x).toBe(landing);
     expect(g.shots).toBe(1);
   });
+  it.each([null, ...Object.keys(boosts)])("matches live trajectories with %s", (power) => {
+    const g = newBoard(0);
+    g.power = power;
+    g.x = 35;
+    g.angle = -0.48;
+    g.bricks.forEach((b) => (b.hp = 4));
+    const paths = guide(g);
+    expect(paths).toHaveLength(power === "multiball" ? 3 : 1);
+    launchVolley(g);
+    tick(g);
+    const leads = [...g.balls];
+    const actual = leads.map(() => []);
+    for (let i = 0; i < 300 && g.phase === "flight"; ) {
+      if (power !== "slow" || g.elapsed % 3) {
+        leads.forEach((p, j) => {
+          if (g.balls.includes(p)) actual[j].push([p.x, p.y]);
+        });
+        i++;
+      }
+      tick(g);
+    }
+    expect(paths).toEqual(actual);
+  });
+
+  it("queues a free boost on breaks 1 and 9 and saves it when another is chosen", () => {
+    const g = newBoard(0);
+    g.bricks.slice(0, 9).forEach((b) => (b.hp = 1));
+    g.power = "storm";
+    launchVolley(g);
+    recall(g);
+    expect(g.rewards).toEqual(["fire", "multiball"]);
+    expect(g.power).toBe("fire");
+    g.power = "wide";
+    launchVolley(g);
+    recall(g);
+    expect(g.power).toBe("fire");
+    guide(g);
+    launchVolley(g);
+    recall(g);
+    expect(g.power).toBe("multiball");
+    expect(g.used).toEqual(["storm", "wide"]);
+  });
+
   it("banks destroyed bricks for the next volley, including after recall", () => {
     const g = newBoard(0);
     g.bricks[0].hp = 2;
@@ -87,6 +130,6 @@ describe("Brick Volley", () => {
     expect(g.balls.length).toBe(power === "multiball" ? 3 : 1);
     expect(g.shots).toBe(power === "life" ? 0 : 1);
     recall(g);
-    expect(g.power).toBeNull();
+    expect(g.power).toBe(power === "laser" ? "fire" : null);
   });
 });
