@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { drawPreview, styles } from "./cosmetics";
 import { isUnlocked, slotNames, slots, starsFor, targets } from "./unlocks";
 import { levels } from "./volley";
@@ -63,6 +63,7 @@ export function UnlockTile({ slot, style, best, all, equipped, onEquip }) {
 }
 
 export default function BallLocker({ best, all, equipped, onEquip, onToggleAll, onClose }) {
+  const sheet = useRef(null);
   const close = useRef(null);
   const taps = useRef({ count: 0, last: 0 });
   // Hidden: seven quick taps on the title open every style, and seven more undo it.
@@ -74,11 +75,20 @@ export default function BallLocker({ best, all, equipped, onEquip, onToggleAll, 
     onToggleAll();
   }
   const total = best.reduce((sum, volleys, i) => sum + starsFor(i, volleys), 0);
-  useEffect(() => close.current.focus({ preventScroll: true }), []);
+  // The browser's top layer covers the whole screen, in and out of fullscreen
+  useLayoutEffect(() => {
+    if (sheet.current.showModal) sheet.current.showModal();
+    else sheet.current.setAttribute("open", "");
+    close.current.focus({ preventScroll: true });
+  }, []);
   return (
-    <div
+    <dialog
       className="nv-locker"
-      role="dialog"
+      ref={sheet}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
       aria-label="Ball collection"
       onKeyDown={(e) => {
         if (e.key !== "Escape") return;
@@ -118,6 +128,6 @@ export default function BallLocker({ best, all, equipped, onEquip, onToggleAll, 
           </section>
         ))}
       </div>
-    </div>
+    </dialog>
   );
 }

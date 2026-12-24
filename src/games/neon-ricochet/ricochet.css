@@ -288,11 +288,14 @@
 .nv-tile:disabled canvas { opacity: .38; filter: saturate(.5); }
 .nv-tile:disabled > span { color: var(--nr-muted); }
 .nv-tile:focus-visible { outline: 2px solid #ffda68; outline-offset: 2px; }
-.nr-volley .nr-console > .nv-locker { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; background: #070b1a; border-radius: inherit; }
+.nv-locker { position: fixed; inset: 0; width: 100%; max-width: 720px; height: 100%; max-height: 100dvh; margin: auto; box-sizing: border-box; border: 0; color: var(--nr-text); background: #070b1a; overflow: hidden;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.nv-locker[open] { display: flex; flex-direction: column; }
+.nv-locker::backdrop { background: #03050dcc; }
 .nv-locker header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--nr-line); }
 .nv-locker header strong { display: block; touch-action: manipulation; font-size: 1.1rem; }
 .nv-locker header span, .nv-sets h3 span { font: 500 .76rem system-ui, sans-serif; color: var(--nr-muted); }
-.nv-sets { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 12px 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 12px 20px; align-content: start; }
+.nv-sets { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 12px 28px; -webkit-overflow-scrolling: touch; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 12px 20px; align-content: start; }
 .nv-sets h3 { display: flex; justify-content: space-between; align-items: baseline; margin: 6px 0; font-size: .86rem; }
 .nv-sets section > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
 @media (prefers-reduced-motion: reduce) { .nv-stars > .is-won { animation: none; } }
@@ -339,7 +342,4 @@
   .frame.full .nr-volley .nv-header { padding-right: 88px; }
   .frame.full .frame-stage:has(.nr-volley) .nv-board { width: min(100%, max(210px, (100cqh - 160px) * .7636)); }
   .frame.full .nr-volley details { display: none; }
-}
-@media (max-width: 600px) and (orientation: portrait) {
-  .frame.full .nv-locker header { padding-right: 92px; }
 }
