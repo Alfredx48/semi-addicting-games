@@ -862,7 +862,10 @@ export function drawVolley(ctx, balls, style, t, tint) {
     gap: GAP,
   });
   for (const p of balls) {
+    // Phase Shot balls stay see-through until they turn solid at the ceiling
+    if (p.ghost) ctx.globalAlpha = 0.45;
     flyBall(ctx, style.ball, p, t);
+    ctx.globalAlpha = 1;
     if (tint) {
       // A thin ring marks the active boost without muddying the ball's own colors
       ctx.strokeStyle = tint;

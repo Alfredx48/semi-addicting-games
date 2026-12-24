@@ -75,7 +75,7 @@ function paint(ctx, g, style) {
     ctx.fill();
   }
   const gold = "#ffda68";
-  ctx.fillStyle = g.power === "shield" ? "#66ffff" : "#425080";
+  ctx.fillStyle = "#425080";
   ctx.fillRect(0, BASE + 6, W, 2);
   if (g.phase === "aim") {
     aimPaths(g).forEach((path, stream) =>
@@ -541,9 +541,10 @@ export default function BrickVolley({ back, onScore }) {
           </p>
           <p>
             Start level 1 with {START_BALLS} balls, plus one more for each level after it. Earn 2 per broken brick
-            up to {MAX_BALLS}, even if you recall. Split Signal triples your current count for one shot. Each boost
-            recharges next level. Break your first brick and every 8 more to earn extra boosts. They equip
-            automatically for the next volley. Switch boosts to save a bonus for later.
+            up to {MAX_BALLS}, even if you recall. Extra Balls raises that limit too. Split Signal triples your
+            current count for one shot. Each boost recharges next level. Break your first brick and every 8 more to
+            earn extra boosts. They equip automatically for the next volley. Switch boosts to save a bonus for
+            later.
           </p>
           <p>
             Each level has three star goals. One star unlocks a new ball, two its aim line, and three its flight

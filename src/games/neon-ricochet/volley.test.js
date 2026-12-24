@@ -52,7 +52,18 @@ describe("Brick Volley", () => {
     levels.forEach((name, i) => {
       const g = newBoard(i);
       layouts.add(JSON.stringify(g.bricks.map((b) => [b.x, b.y])));
-      const powers = ["storm", "bomb", "fire", "laser", "magnet", "multiball", "slow", "shield", "wide", "life"];
+      const powers = [
+        "storm",
+        "bomb",
+        "fire",
+        "laser",
+        "phase",
+        "multiball",
+        "snowball",
+        "splitter",
+        "giant",
+        "extra",
+      ];
       for (let turn = 0; turn < 500 && g.phase !== "clear"; turn++) {
         const b = g.bricks.filter((b) => b.hp).at(-1);
         g.angle = Math.atan2(b.x - g.x, BASE - b.y);
@@ -92,12 +103,10 @@ describe("Brick Volley", () => {
     const leads = [...g.balls];
     const actual = leads.map(() => []);
     for (let i = 0; i < 300 && g.phase === "flight"; ) {
-      if (power !== "slow" || g.elapsed % 3) {
-        leads.forEach((p, j) => {
-          if (g.balls.includes(p)) actual[j].push([p.x, p.y]);
-        });
-        i++;
-      }
+      leads.forEach((p, j) => {
+        if (g.balls.includes(p)) actual[j].push([p.x, p.y]);
+      });
+      i++;
       tick(g);
     }
     expect(paths).toEqual(actual);
@@ -111,7 +120,7 @@ describe("Brick Volley", () => {
     recall(g);
     expect(g.rewards).toEqual(["fire", "multiball"]);
     expect(g.power).toBe("fire");
-    g.power = "wide";
+    g.power = "giant";
     launchVolley(g);
     recall(g);
     expect(g.power).toBe("fire");
@@ -119,7 +128,7 @@ describe("Brick Volley", () => {
     launchVolley(g);
     recall(g);
     expect(g.power).toBe("multiball");
-    expect(g.used).toEqual(["storm", "wide"]);
+    expect(g.used).toEqual(["storm", "giant"]);
   });
 
   it("banks destroyed bricks for the next volley, including after recall", () => {
@@ -144,11 +153,51 @@ describe("Brick Volley", () => {
     expect(volleySize(g)).toBe(g.ballCount);
   });
 
-  it("makes Extra Life add 10 lasting balls without counting the volley", () => {
+  it("adds Extra Balls to this shot and the rest of the level, even past the cap", () => {
     const g = newBoard(3);
-    g.power = "life";
+    g.ballCount = 102;
+    g.power = "extra";
+    expect(volleySize(g)).toBe(122);
     launchVolley(g);
-    expect([g.launchCount, g.ballCount, g.shots]).toEqual([28, 38, 0]);
+    expect([g.launchCount, g.ballCount, g.shots]).toEqual([122, 122, 1]);
+    recall(g);
+    expect(volleySize(g)).toBe(122);
+  });
+
+  it("sends Phase Shot through the bricks to strike from the ceiling", () => {
+    const g = newBoard(3);
+    g.power = "phase";
+    g.angle = 0;
+    const total = () => g.bricks.reduce((sum, b) => sum + b.hp, 0);
+    const before = total();
+    launchVolley(g);
+    while (g.balls[0]?.ghost !== false) {
+      expect(total()).toBe(before);
+      tick(g);
+    }
+    expect(g.balls[0].y).toBeLessThan(10);
+    for (let i = 0; i < 60; i++) tick(g);
+    expect(total()).toBeLessThan(before);
+  });
+
+  it("splits each Splitter ball into at most four, and grows Snowball with its damage", () => {
+    const play = (power) => {
+      const g = newBoard(14);
+      g.power = power;
+      launchVolley(g);
+      const seen = new Set();
+      while (g.phase === "flight") {
+        tick(g);
+        g.balls.forEach((p) => seen.add(p));
+      }
+      return [...seen];
+    };
+    const split = play("splitter");
+    expect(split.length).toBeGreaterThan(39);
+    expect(split.length).toBeLessThanOrEqual(39 * 4);
+    const snow = play("snowball");
+    expect(Math.max(...snow.map((p) => p.radius))).toBeLessThanOrEqual(9);
+    expect(snow.some((p) => p.hits > 1 && p.radius > 5)).toBe(true);
   });
 
   it("caps the base count at 102 and resets it per board", () => {
@@ -169,7 +218,7 @@ describe("Brick Volley", () => {
     tick(g);
     expect(g.used).toEqual([power]);
     expect(g.balls.length).toBe(power === "multiball" ? 3 : 1);
-    expect(g.shots).toBe(power === "life" ? 0 : 1);
+    expect(g.shots).toBe(1);
     recall(g);
     expect(g.power).toBe(power === "laser" ? "fire" : null);
   });

@@ -21,25 +21,33 @@ export const levels = [
   "Infinite Orbit",
 ];
 
+export const EXTRA_BALLS = 20;
 export const boosts = {
-  wide: "Stretch your shots to double width and deal triple damage.",
-  slow: "Time Warp slows the volley and triples impact damage.",
-  shield: "Bounce every ball off the floor once.",
+  giant: "Fire giant balls that deal triple damage.",
+  snowball: "Balls grow and hit harder with every brick they touch.",
+  splitter: "Each ball splits in two on its first two hits.",
   multiball: "Fire three streams in a fan.",
   laser: "Twin beams clear two lanes along your aim.",
   fire: "Punch through bricks for 6 damage each.",
-  magnet: "Home in on a nearby brick on the first four bounces.",
-  life: "Play a free volley and keep 10 extra balls.",
+  phase: "Pass through every brick, then strike from above.",
+  extra: `Add ${EXTRA_BALLS} balls for the rest of the level.`,
   bomb: "Blast nearby bricks for 3 damage on every hit.",
   storm: "Strike every brick before launch, harder on later levels.",
 };
 export const icons = {
-  ...POWERUPS,
-  bomb: { name: "Shockwave", glyph: "◎", color: "#ff92dc" },
-  storm: { name: "Ion Storm", glyph: "ϟ", color: "#85ffe0" },
+  multiball: POWERUPS.multiball,
+  laser: POWERUPS.laser,
+  fire: POWERUPS.fire,
+  giant: { name: "Wrecking Ball", color: "#c0f58b" },
+  snowball: { name: "Snowball", color: "#bfe6ff" },
+  splitter: { name: "Splitter", color: "#6de0ec" },
+  phase: { name: "Phase Shot", color: "#b994ff" },
+  extra: { name: "Extra Balls", color: "#ffda68" },
+  bomb: { name: "Shockwave", color: "#ff92dc" },
+  storm: { name: "Ion Storm", color: "#85ffe0" },
 };
 
-const drops = ["fire", "multiball", "bomb", "laser", "shield", "magnet", "wide", "slow", "storm", "life"];
+const drops = ["fire", "multiball", "bomb", "laser", "splitter", "phase", "giant", "snowball", "storm", "extra"];
 // A bonus drops on the first broken brick and on every eighth after it.
 export const bonusesEarned = (g) => Math.ceil(g.broken / 8);
 export const bonusAt = (n) => drops[n % drops.length];
@@ -137,7 +145,7 @@ export const MAX_BALLS = 102;
 export const START_BALLS = 25;
 
 export function volleySize(g) {
-  return g.ballCount * (g.power === "multiball" ? 3 : 1);
+  return g.ballCount * (g.power === "multiball" ? 3 : 1) + (g.power === "extra" ? EXTRA_BALLS : 0);
 }
 
 export function newBoard(index) {
@@ -148,7 +156,9 @@ export function newBoard(index) {
     x: W / 2,
     shots: 0,
     ballCount: START_BALLS + index,
+    maxBalls: MAX_BALLS,
     balls: [],
+    twins: [],
     phase: "aim",
     power: null,
     used: [],
@@ -166,9 +176,9 @@ function ball(g, offset = 0) {
     y: BASE,
     dx: Math.sin(g.angle + offset),
     dy: -Math.cos(g.angle + offset),
-    radius: g.power === "wide" ? 9 : 4.5,
-    saved: false,
-    redirects: 0,
+    radius: g.power === "giant" ? 9 : 4.5,
+    hits: 0,
+    ghost: g.power === "phase",
     inside: new Set(),
   };
 }
@@ -176,15 +186,19 @@ function ball(g, offset = 0) {
 export function launchVolley(g) {
   if (g.phase !== "aim") return;
   g.phase = "flight";
-  if (g.power !== "life") g.shots++;
+  g.shots++;
   if (g.power) {
     const reward = g.rewards.indexOf(g.power);
     if (reward >= 0) g.rewards.splice(reward, 1);
     else g.used.push(g.power);
   }
+  // Extra balls also raise the ceiling, so they help on a maxed-out board too.
+  if (g.power === "extra") {
+    g.maxBalls += EXTRA_BALLS;
+    g.ballCount += EXTRA_BALLS;
+  }
   // Lock this train before any instant boost can earn balls for the next one.
   g.launchCount = g.ballCount;
-  if (g.power === "life") g.ballCount = Math.min(MAX_BALLS, g.ballCount + 10);
   g.elapsed = g.sent = 0;
   g.landing = null;
   if (g.power === "storm") for (const b of g.bricks) damage(g, b, Math.ceil(toughness[g.index] / 2));
@@ -207,33 +221,29 @@ function damage(g, b, n) {
     const reward = g.broken % 8 === 0 ? bonusAt(g.broken / 8) : null;
     if (reward) g.rewards.push(reward);
     g.broken++;
-    g.ballCount = Math.min(MAX_BALLS, g.ballCount + 2);
+    g.ballCount = Math.min(g.maxBalls, g.ballCount + 2);
     g.sparks.push({ x: b.x, y: b.y, time: 0.32, reward });
   }
 }
+
+const SNOW_MAX = 6;
 
 // Move in small increments. Resolve contacts in each rotated brick's local axes.
 function move(g, p) {
   p.x += 3 * p.dx;
   p.y += 3 * p.dy;
   const r = p.radius;
-  let bounce = false;
   if (p.x < r || p.x > W - r) {
     p.x = clamp(p.x, r, W - r);
     p.dx *= -1;
-    bounce = true;
   }
   if (p.y < r) {
     p.y = r;
     p.dy = Math.abs(p.dy);
-    bounce = true;
+    p.ghost = false;
   }
-  if (p.y >= BASE && p.dy > 0) {
-    if (g.power !== "shield" || p.saved) return false;
-    p.saved = true;
-    p.dy *= -1;
-    bounce = true;
-  }
+  if (p.y >= BASE && p.dy > 0) return false;
+  if (p.ghost) return true;
   const candidates = g.rows?.[Math.floor(p.y / 54)] ?? g.bricks;
   for (const b of candidates) {
     if (!b.hp) continue;
@@ -267,25 +277,23 @@ function move(g, p) {
     if (dot >= 0) continue;
     p.dx -= 2 * dot * nx;
     p.dy -= 2 * dot * ny;
-    bounce = true;
-    damage(g, b, g.power === "wide" ? 3 : g.power === "slow" ? 3 : 1);
+    damage(g, b, g.power === "giant" ? 3 : g.power === "snowball" ? Math.min(SNOW_MAX, 1 + p.hits) : 1);
+    p.hits++;
+    if (g.power === "snowball") p.radius = Math.min(9, p.radius + 0.75);
+    if (g.power === "splitter" && p.hits <= 2) {
+      // The twin leaves at an angle. Two rounds of splits turn one ball into four.
+      g.twins.push({
+        ...p,
+        dx: p.dx * Math.cos(0.5) - p.dy * Math.sin(0.5),
+        dy: p.dy * Math.cos(0.5) + p.dx * Math.sin(0.5),
+        inside: new Set(),
+      });
+    }
     if (g.power === "bomb")
       for (const other of g.bricks) {
         if (other !== b && Math.hypot(other.x - b.x, other.y - b.y) < 58) damage(g, other, 3);
       }
     break;
-  }
-  if (bounce && g.power === "magnet" && p.redirects < 4) {
-    p.redirects++;
-    let best = Infinity;
-    for (const b of g.bricks) {
-      const d = Math.hypot(b.x - p.x, b.y - p.y);
-      if (b.hp && d > 20 && d < best) {
-        best = d;
-        p.dx = (b.x - p.x) / d;
-        p.dy = (b.y - p.y) / d;
-      }
-    }
   }
   return true;
 }
@@ -296,6 +304,7 @@ export function guide(g) {
     ...g,
     bricks: g.bricks.map((b) => ({ ...b })),
     balls: [],
+    twins: [],
     used: [],
     rewards: [...g.rewards],
     beams: [],
@@ -311,18 +320,16 @@ export function guide(g) {
   launchVolley(copy);
   const paths = [];
   let leads;
-  for (let step = 0; step < 300 && copy.phase === "flight"; ) {
+  for (let step = 0; step < 300 && copy.phase === "flight"; step++) {
     tick(copy);
     if (!leads) {
       leads = [...copy.balls];
       for (const p of leads) paths.push([]);
     }
     if (!leads.some((p) => copy.balls.includes(p))) break;
-    if (g.power === "slow" && copy.elapsed % 3 === 0) continue;
     leads.forEach((p, i) => {
       if (copy.balls.includes(p)) paths[i].push([p.x, p.y]);
     });
-    step++;
   }
   return paths;
 }
@@ -350,12 +357,11 @@ export function tick(g) {
   }
   for (const b of g.bricks) b.flash = Math.max(0, b.flash - 1 / 180);
   g.sparks = g.sparks.filter((s) => (s.time -= 1 / 180) > 0);
-  if (g.power !== "slow" || g.elapsed % 3) {
-    g.balls = g.balls.filter((p) => {
-      if (move(g, p)) return true;
-      g.landing ??= p.x;
-      return false;
-    });
-  }
+  g.balls = g.balls.filter((p) => {
+    if (move(g, p)) return true;
+    g.landing ??= p.x;
+    return false;
+  });
+  if (g.twins.length) g.balls.push(...g.twins.splice(0));
   if (!g.bricks.some((b) => b.hp) || (g.sent === g.launchCount && !g.balls.length) || g.elapsed >= 2160) recall(g);
 }

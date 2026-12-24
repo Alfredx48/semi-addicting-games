@@ -1,13 +1,20 @@
 // One stroke weight and size for every boost, unlike the font glyphs drawn on the campaign canvas.
 const shapes = {
-  wide: <path d="M2.5 12h19M7 7l-4.5 5L7 17M17 7l4.5 5-4.5 5" />,
-  slow: (
+  giant: (
     <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 6.5V12l4 2.5" />
+      <path d="M20.5 2.5 15.5 7.5" />
+      <circle cx="10" cy="13.5" r="7.5" fill="currentColor" fillOpacity="0.35" />
+      <path d="M6.5 12a4 4 0 0 1 2.5-2.5" />
     </>
   ),
-  shield: <path d="M12 2.5 20 5.5V11c0 5-3.2 8.6-8 10.5C7.2 19.6 4 16 4 11V5.5z" />,
+  snowball: (
+    <>
+      <circle cx="4" cy="5" r="1.5" />
+      <circle cx="8.5" cy="9" r="2.5" />
+      <circle cx="16" cy="16" r="5.5" fill="currentColor" fillOpacity="0.35" />
+    </>
+  ),
+  splitter: <path d="M12 21v-6L5 7M12 15l7-8M5 12.5V7h5.5M13.5 7H19v5.5" />,
   multiball: (
     <>
       <path d="M12 21v-8M12 13 5.5 6.5M12 13l6.5-6.5M12 13V6" />
@@ -22,9 +29,17 @@ const shapes = {
   fire: (
     <path d="M12.5 2.5c.7 3.7 6 6.2 6 11.5a6.5 6.5 0 0 1-13 0c0-2.6 1.3-4.3 2.7-5.7.3 1.7 1 2.7 2 3.2-.4-3.6.6-6.7 2.3-9z" />
   ),
-  magnet: <path d="M4.5 3.5V12a7.5 7.5 0 0 0 15 0V3.5h-4.7V12a2.8 2.8 0 0 1-5.6 0V3.5zM4.5 8h4.7M14.8 8h4.7" />,
-  life: (
-    <path d="M12 20.5C6 16.2 2.8 13 2.8 8.9a4.8 4.8 0 0 1 9.2-2 4.8 4.8 0 0 1 9.2 2c0 4.1-3.2 7.3-9.2 11.6z" />
+  phase: (
+    <>
+      <path d="M4.5 21V10a7.5 7.5 0 0 1 15 0v11L17 18.8 14.5 21 12 18.8 9.5 21 7 18.8z" />
+      <path d="M9.3 10.5v1M14.7 10.5v1" strokeWidth="2.6" />
+    </>
+  ),
+  extra: (
+    <>
+      <circle cx="12" cy="12" r="9.5" />
+      <path d="M12 7.5v9M7.5 12h9" />
+    </>
   ),
   bomb: (
     <>

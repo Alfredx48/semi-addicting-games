@@ -1,17 +1,17 @@
-// Volley targets and the cosmetics they unlock. Targets are the median results
-// of 100,000 simulated games: a casual, an average and a skilled player.
+// Volley targets and the cosmetics they unlock. In simulated
+// play, about half of casual, average and skilled players meet goals 1, 2 and 3.
 export const targets = [
   [8, 6, 5],
-  [10, 7, 6],
-  [11, 8, 7],
-  [15, 9, 7],
-  [16, 10, 8],
+  [11, 8, 6],
+  [11, 9, 7],
   [17, 11, 9],
-  [19, 12, 10],
-  [24, 14, 11],
-  [28, 15, 11],
+  [17, 11, 9],
+  [17, 12, 10],
+  [20, 13, 11],
+  [25, 15, 11],
+  [29, 16, 12],
   [28, 16, 12],
-  [32, 18, 13],
+  [32, 19, 13],
   [33, 18, 13],
   [34, 19, 14],
   [34, 19, 14],
