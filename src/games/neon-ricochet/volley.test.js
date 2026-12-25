@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { BASE, volleySize, levels, newBoard, launchVolley, tick, recall, guide, boosts } from "./volley";
+import {
+  BASE,
+  volleySize,
+  maxBallsAt,
+  startAt,
+  levels,
+  newBoard,
+  launchVolley,
+  tick,
+  recall,
+  guide,
+  boosts,
+} from "./volley";
 
 import { styles } from "./cosmetics";
 import { isUnlocked, starsFor, starsInReach, targets, validStyle } from "./unlocks";
@@ -36,14 +48,14 @@ describe("volley goals", () => {
 });
 
 describe("Brick Volley", () => {
-  it("keeps brick health between 10× and 20×", () => {
+  it("makes bricks tougher as levels allow more balls", () => {
     const range = (index) => {
       const hp = newBoard(index).bricks.map((b) => b.hp);
       return [Math.min(...hp), Math.max(...hp)];
     };
     expect(range(0)).toEqual([20, 40]);
-    expect(range(7)).toEqual([84, 280]);
-    expect(range(14)).toEqual([200, 720]);
+    expect(range(7)).toEqual([186, 620]);
+    expect(range(14)).toEqual([880, 3168]);
   });
 
   it("clears 15 distinct boards with legal shots", { timeout: 60000 }, () => {
@@ -69,7 +81,7 @@ describe("Brick Volley", () => {
         g.angle = Math.atan2(b.x - g.x, BASE - b.y);
         g.power = powers[turn] ?? null;
         launchVolley(g);
-        for (let t = 0; t < 2160 && g.phase === "flight"; t++) tick(g);
+        for (let t = 0; t < 3000 && g.phase === "flight"; t++) tick(g);
         expect(g.phase).not.toBe("flight");
       }
       expect(g.phase, name).toBe("clear");
@@ -193,21 +205,39 @@ describe("Brick Volley", () => {
       return [...seen];
     };
     const split = play("splitter");
-    expect(split.length).toBeGreaterThan(39);
-    expect(split.length).toBeLessThanOrEqual(39 * 4);
+    expect(split.length).toBeGreaterThan(startAt(14));
+    expect(split.length).toBeLessThanOrEqual(startAt(14) * 4);
     const snow = play("snowball");
     expect(Math.max(...snow.map((p) => p.radius))).toBeLessThanOrEqual(9);
     expect(snow.some((p) => p.hits > 1 && p.radius > 5)).toBe(true);
   });
 
-  it("caps the base count at 102 and resets it per board", () => {
+  it("raises the ball limit by 60 a level from level 6, and resets the count per board", () => {
+    expect(levels.map((_, i) => maxBallsAt(i))).toEqual([
+      102, 102, 102, 102, 102, 162, 222, 282, 342, 402, 462, 522, 582, 642, 702,
+    ]);
+    for (const index of [4, 5, 14]) {
+      const g = newBoard(index);
+      g.bricks.slice(0, 40).forEach((b) => (b.hp = 1));
+      g.power = "storm";
+      launchVolley(g);
+      recall(g);
+      expect(volleySize(g)).toBe(maxBallsAt(index));
+      expect(volleySize(newBoard(index))).toBe(startAt(index));
+    }
+  });
+
+  it("launches a full bank of 702 balls in under seven seconds", () => {
     const g = newBoard(14);
-    g.bricks.slice(0, 40).forEach((b) => (b.hp = 1));
-    g.power = "storm";
+    g.ballCount = 702;
     launchVolley(g);
-    recall(g);
-    expect(volleySize(g)).toBe(102);
-    expect(volleySize(newBoard(14))).toBe(39);
+    let ticks = 0;
+    while (g.phase === "flight" && g.sent < 702) {
+      tick(g);
+      ticks++;
+    }
+    expect(g.sent).toBe(702);
+    expect(ticks).toBeLessThan(7 * 180);
   });
 
   it.each(Object.keys(boosts))("spends %s once per launch", (power) => {

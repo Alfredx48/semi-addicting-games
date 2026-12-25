@@ -52,10 +52,10 @@ const drops = ["fire", "multiball", "bomb", "laser", "splitter", "phase", "giant
 export const bonusesEarned = (g) => Math.ceil(g.broken / 8);
 export const bonusAt = (n) => drops[n % drops.length];
 
-// Brick health per level, tuned with 100,000 simulated games so the volleys
-// needed rise steadily. Layouts that shield their upper bricks (Chevron, Helix,
+// Brick health per level, tuned with simulated games so the volleys needed rise
+// steadily as the ball limit grows. Layouts that shield their upper bricks (Chevron, Helix,
 // The Crown, Pulse Maze) play far harder than their health suggests.
-const toughness = [10, 10, 12, 14, 14, 17, 14, 14, 14, 18, 14, 12, 20, 12, 20];
+const toughness = [10, 10, 12, 14, 14, 27, 26, 31, 32, 50, 43, 42, 80, 58, 88];
 
 function formation(index) {
   const multiplier = toughness[index];
@@ -141,8 +141,16 @@ function formation(index) {
   return bricks;
 }
 
+// Most balls a level lets you bank: 102 through level 5, then 60 more per level.
 export const MAX_BALLS = 102;
+export const maxBallsAt = (index) => MAX_BALLS + 60 * Math.max(0, index - 4);
+// Balls earned per broken brick. It rises with the limit, so a full bank always
+// takes about 30 to 40 bricks.
+export const gainAt = (index) => 2 + 2 * Math.max(0, index - 4);
 export const START_BALLS = 25;
+// One more ball per level, and five on top of that from level 6, so the first
+// volleys can still break the tougher bricks.
+export const startAt = (index) => START_BALLS + index + 5 * Math.max(0, index - 4);
 
 export function volleySize(g) {
   return g.ballCount * (g.power === "multiball" ? 3 : 1) + (g.power === "extra" ? EXTRA_BALLS : 0);
@@ -155,8 +163,8 @@ export function newBoard(index) {
     angle: 0.18,
     x: W / 2,
     shots: 0,
-    ballCount: START_BALLS + index,
-    maxBalls: MAX_BALLS,
+    ballCount: startAt(index),
+    maxBalls: maxBallsAt(index),
     balls: [],
     twins: [],
     phase: "aim",
@@ -183,8 +191,27 @@ function ball(g, offset = 0) {
   };
 }
 
+// Bricks near each square of the board, so hundreds of balls stay cheap to move.
+// The 27-unit margin is wider than any contact, so a ball always sees a brick
+// for at least one step after leaving it.
+const CELL = 30,
+  COLS = W / CELL + 1,
+  ROWS = Math.ceil(H / CELL);
+function cellsFor(bricks) {
+  const cells = Array.from({ length: COLS * ROWS }, () => []);
+  for (const b of bricks) {
+    if (!b.hp) continue;
+    const right = Math.min(COLS - 1, Math.floor((b.x + 27) / CELL)),
+      bottom = Math.min(ROWS - 1, Math.floor((b.y + 27) / CELL));
+    for (let y = Math.max(0, Math.floor((b.y - 27) / CELL)); y <= bottom; y++)
+      for (let x = Math.max(0, Math.floor((b.x - 27) / CELL)); x <= right; x++) cells[y * COLS + x].push(b);
+  }
+  return cells;
+}
+
 export function launchVolley(g) {
   if (g.phase !== "aim") return;
+  g.cells = cellsFor(g.bricks);
   g.phase = "flight";
   g.shots++;
   if (g.power) {
@@ -221,7 +248,7 @@ function damage(g, b, n) {
     const reward = g.broken % 8 === 0 ? bonusAt(g.broken / 8) : null;
     if (reward) g.rewards.push(reward);
     g.broken++;
-    g.ballCount = Math.min(g.maxBalls, g.ballCount + 2);
+    g.ballCount = Math.min(g.maxBalls, g.ballCount + gainAt(g.index));
     g.sparks.push({ x: b.x, y: b.y, time: 0.32, reward });
   }
 }
@@ -244,8 +271,7 @@ function move(g, p) {
   }
   if (p.y >= BASE && p.dy > 0) return false;
   if (p.ghost) return true;
-  const candidates = g.rows?.[Math.floor(p.y / 54)] ?? g.bricks;
-  for (const b of candidates) {
+  for (const b of g.cells[Math.floor(p.y / CELL) * COLS + Math.floor(p.x / CELL)]) {
     if (!b.hp) continue;
     const x = p.x - b.x,
       y = p.y - b.y;
@@ -310,13 +336,6 @@ export function guide(g) {
     beams: [],
     sparks: [],
   };
-  // Limit collision checks during drags. Piercing shots also need distant
-  // bricks to clear their contact sets, so they use the full list.
-  if (g.power !== "fire") {
-    copy.rows = Array.from({ length: Math.ceil(H / 54) }, (_, row) =>
-      copy.bricks.filter((b) => Math.abs(b.y - (row * 54 + 27)) <= 54),
-    );
-  }
   launchVolley(copy);
   const paths = [];
   let leads;
@@ -350,7 +369,11 @@ export function tick(g) {
   if (g.phase !== "flight") return;
   g.elapsed++;
   if (g.elapsed > 70) g.beams = [];
-  if (g.sent < g.launchCount && g.elapsed % 6 === 1) {
+  // Up to 102 balls leave six ticks apart. Bigger volleys pack closer together, so
+  // even 702 balls are away in under seven seconds.
+  const n = g.launchCount,
+    big = Math.max(0, n - MAX_BALLS);
+  if (g.sent < n && (big ? g.sent * (510 + n) < g.elapsed * n : g.sent * 6 < g.elapsed)) {
     g.sent++;
     g.balls.push(ball(g));
     if (g.power === "multiball") g.balls.push(ball(g, -0.075), ball(g, 0.075));
@@ -363,5 +386,6 @@ export function tick(g) {
     return false;
   });
   if (g.twins.length) g.balls.push(...g.twins.splice(0));
-  if (!g.bricks.some((b) => b.hp) || (g.sent === g.launchCount && !g.balls.length) || g.elapsed >= 2160) recall(g);
+  if (!g.bricks.some((b) => b.hp) || (g.sent === g.launchCount && !g.balls.length) || g.elapsed >= 2160 + big)
+    recall(g);
 }

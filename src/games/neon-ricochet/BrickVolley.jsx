@@ -12,7 +12,9 @@ import {
   H,
   BASE,
   MAX_BALLS,
-  START_BALLS,
+  maxBallsAt,
+  gainAt,
+  startAt,
   volleySize,
   levels,
   boosts,
@@ -65,7 +67,8 @@ function paint(ctx, g, style) {
     ctx.stroke();
     ctx.rotate(-b.angle);
     ctx.fillStyle = "white";
-    ctx.fillText(b.hp, 0, 0, 21);
+    if (b.hp > 999) ctx.font = "bold 10px system-ui";
+    ctx.fillText(b.hp, 0, 0, 22);
     ctx.restore();
   }
   function dot(x, y, r, color) {
@@ -540,11 +543,12 @@ export default function BrickVolley({ back, onScore }) {
             sets the next launch position. Recall ends the volley early.
           </p>
           <p>
-            Start level 1 with {START_BALLS} balls, plus one more for each level after it. Earn 2 per broken brick
-            up to {MAX_BALLS}, even if you recall. Extra Balls raises that limit too. Split Signal triples your
-            current count for one shot. Each boost recharges next level. Break your first brick and every 8 more to
-            earn extra boosts. They equip automatically for the next volley. Switch boosts to save a bonus for
-            later.
+            Start level 1 with {startAt(0)} balls and later levels with more, up to {startAt(levels.length - 1)}.
+            Earn {gainAt(0)} per broken brick, up to {MAX_BALLS}, even if you recall. From level 6 the limit rises
+            by 60 each level, up to {maxBallsAt(levels.length - 1)}, and each brick earns more. Extra Balls raises
+            the limit too. Split Signal triples your current count for one shot. Each boost recharges next level.
+            Break your first brick and every 8 more to earn extra boosts. They equip automatically for the next
+            volley. Switch boosts to save a bonus for later.
           </p>
           <p>
             Each level has three star goals. One star unlocks a new ball, two its aim line, and three its flight
