@@ -119,3 +119,19 @@ describe("power-ups", () => {
     expect(step(g, never).power).toBeNull();
   });
 });
+
+describe("where portals open", () => {
+  it("never on the edge, where coming out would mean hitting the wall", () => {
+    let seed = 1;
+    const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 300; i++) {
+      const g = { ...newGame({ rng }), score: PORTAL_SCORE };
+      const { portals } = step({ ...g, food: { ...ahead(g), gold: false } }, rng);
+      for (const p of portals)
+        for (const v of [p.x, p.y]) {
+          expect(v).toBeGreaterThan(0);
+          expect(v).toBeLessThan(SIZE - 1);
+        }
+    }
+  });
+});

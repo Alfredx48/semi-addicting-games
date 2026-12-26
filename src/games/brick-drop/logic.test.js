@@ -139,3 +139,13 @@ describe("time", () => {
     expect(lock(s).over).toBe(true);
   });
 });
+
+describe("holding with the stack at the top", () => {
+  it("ends the game when the held piece has no room to come in", () => {
+    const board = emptyBoard();
+    board[2][4] = "G";
+    const next = hold(game({ board, active: piece("I", 3, 0), hold: "T" }));
+    expect(next.active.type).toBe("T");
+    expect(next.over).toBe(true);
+  });
+});

@@ -176,6 +176,7 @@ export function update(run, dt, holding = false) {
   ay -= run.vy * speed * DRAG;
   run.vx += ax * dt;
   run.vy += ay * dt;
+  const fromX = run.x;
   run.x += run.vx * dt;
   run.y += run.vy * dt;
   run.peak = Math.max(run.peak, run.y);
@@ -252,7 +253,7 @@ export function update(run, dt, holding = false) {
     run.passedGoal = true;
     events.push("goal");
   }
-  for (const m of [500, 1000, 1500, 2000, 2500]) if (run.x >= m && run.x - run.vx * dt < m) events.push("milestone");
+  for (const m of [500, 1000, 1500, 2000, 2500]) if (run.x >= m && fromX < m) events.push("milestone");
 
   // Done once it has slid to a stop, or after a minute and a half in the air
   if ((run.sliding && run.vx <= STOP_SPEED) || run.time > 90) {

@@ -208,3 +208,16 @@ describe("cash and the shop", () => {
     expect(settle(save, again).firstGoal).toBe(false);
   });
 });
+
+describe("distance milestones", () => {
+  const cross = (thing) => {
+    const run = newRun(newSave(), { seed: 1 });
+    Object.assign(run, { phase: "flying", x: 499.9, y: 0.1, vx: 40, vy: -20 });
+    run.things = [{ kind: thing, x: 500, y: 0, w: 8 }];
+    return [...Array(12)].flatMap(() => update(run, 1 / 60)).filter((e) => e === "milestone").length;
+  };
+  it("cheers exactly once, even when landing on something changes the speed", () => {
+    expect(cross("mud")).toBe(1);
+    expect(cross("spring")).toBe(1);
+  });
+});

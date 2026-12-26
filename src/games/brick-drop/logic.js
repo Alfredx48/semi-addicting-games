@@ -248,7 +248,9 @@ export function hold(state) {
   const current = state.active.type;
   if (state.hold) {
     const active = spawnPiece(state.hold);
-    return { ...state, active, hold: current, canHold: false, fallMs: 0 };
+    // Same rule as a new piece: with no room for it to come in, the game is over
+    const over = !fits(state.board, active.type, active.rot, active.x, active.y);
+    return { ...state, active, hold: current, canHold: false, fallMs: 0, over };
   }
   return { ...takeNext({ ...state, hold: current }), canHold: false, fallMs: 0 };
 }

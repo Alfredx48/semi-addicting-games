@@ -219,3 +219,13 @@ it("resolves pickup growth on a departing shot before publishing the frame", () 
   expect(g.hits).toBe(0);
   expect(b.dx).toBe(1);
 });
+it("never leaves a ball bouncing up and down out of reach in open court", () => {
+  for (const dx of [0.01, -0.01, 0]) {
+    const { g, b } = setup(0);
+    Object.assign(b, { x: 300, y: C.height - b.r + 1, dx, dy: Math.sqrt(1 - dx * dx), rearHits: 0 });
+    collide(g, b);
+    expect(b.dy).toBeLessThan(0);
+    expect(Math.abs(b.dx)).toBeCloseTo(C.minX);
+    if (dx) expect(Math.sign(b.dx)).toBe(Math.sign(dx));
+  }
+});

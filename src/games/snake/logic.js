@@ -21,13 +21,14 @@ const SHRINK_BY = 4;
 const same = (a, b) => a.x === b.x && a.y === b.y;
 const isReverse = (a, b) => a.x === -b.x && a.y === -b.y;
 
-function emptyCell(state, rng) {
+// `margin` keeps that many squares clear along every edge
+function emptyCell(state, rng, margin = 0) {
   const taken = [...state.snake, ...(state.portals ?? [])];
   if (state.food) taken.push(state.food);
   if (state.power) taken.push(state.power);
   const free = [];
-  for (let y = 0; y < SIZE; y++)
-    for (let x = 0; x < SIZE; x++) if (!taken.some((c) => c.x === x && c.y === y)) free.push({ x, y });
+  for (let y = margin; y < SIZE - margin; y++)
+    for (let x = margin; x < SIZE - margin; x++) if (!taken.some((c) => c.x === x && c.y === y)) free.push({ x, y });
   return free[Math.floor(rng() * free.length)];
 }
 
@@ -113,8 +114,9 @@ export function step(state, rng = Math.random) {
       next.snake = [...snake, snake.at(-1), snake.at(-1)]; // gold grows two extra segments
     }
     if (!next.portals && next.score >= PORTAL_SCORE) {
-      const a = emptyCell(next, rng);
-      const b = emptyCell({ ...next, portals: [a] }, rng);
+      // Off the edges, so coming out of one never means running straight into a wall
+      const a = emptyCell(next, rng, 1);
+      const b = emptyCell({ ...next, portals: [a] }, rng, 1);
       next.portals = [a, b];
       events.push("portals");
     }

@@ -237,8 +237,11 @@ export function collide(g, b, remaining = 0) {
       b.dy *= -1;
       // A corner can send a ball almost vertically along the back wall.
       // Give the first rail bounce in that lane enough lateral travel to exit.
-      if (b.rearHits && Math.abs(b.dx) < C.minX) {
-        b.dx = (Math.sign(b.dx) || dir(b.rearSide)) * C.minX;
+      // The same goes for open court, where a clipped paddle corner could leave a ball
+      // bouncing up and down out of everyone's reach.
+      const open = !b.fake && b.x > front + b.r && g.w - b.x > front + b.r;
+      if ((b.rearHits || open) && Math.abs(b.dx) < C.minX) {
+        b.dx = (Math.sign(b.dx) || dir(b.rearHits ? b.rearSide : b.owner)) * C.minX;
         b.dy = sign * Math.sqrt(1 - C.minX ** 2);
       }
       g.wall(b);
