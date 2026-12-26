@@ -154,8 +154,11 @@ export const ENEMIES = {
   boss: { hp: 850, speed: 0.48, bounty: 80, armor: 5, lives: 10, size: 0.5, color: "#ff2e88" },
 };
 
+// Health climbs faster from wave 7, when a full set of upgraded towers would otherwise
+// win every game. Tuned with simulated games: good play wins about a third without workshop
+// perks, over half with a few, and nearly always with all of them.
 export function hpScale(wave) {
-  return 1 + 0.2 * (wave - 1) + 0.017 * (wave - 1) ** 2;
+  return 1 + 0.2 * (wave - 1) + 0.017 * (wave - 1) ** 2 + 0.04 * Math.max(0, wave - 6) ** 2;
 }
 
 // The list of enemies in a wave, in the order they come out

@@ -27,6 +27,14 @@ describe("Neon Ricochet engine", () => {
     expect(run.mode).toBe("campaign");
   });
 
+  it("boss rush is gentler than meeting the same boss in the campaign", () => {
+    for (const ship of Object.keys(SHIPS)) {
+      const campaign = createRun({ ship }), rush = createRun({ ship, mode: "bossrush" });
+      expect(rush.lives).toBe(campaign.lives + 1);
+      expect(rush.boss.hp).toBe(15);
+      expect(rush.boss.maxHp).toBe(rush.boss.hp);
+    }
+  });
   it("boss rush goes straight to the guardians", () => {
     const run = createRun({ mode: "bossrush" });
     expect(run.sector).toBe(MODES.bossrush.route[0]);

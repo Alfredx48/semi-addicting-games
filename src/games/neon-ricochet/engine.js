@@ -132,8 +132,12 @@ export const MODES = {
   },
   bossrush: {
     name: "Boss Rush",
-    description: "Face all three bosses immediately, with an upgrade draft between fights.",
+    description: "Face all three bosses back to back, with an extra life and an upgrade draft between fights.",
     route: [4, 8, 12],
+    // There's no campaign to build up in first, so the bosses are a little gentler
+    extraLives: 1,
+    bossHp: 0.85,
+    bossRest: 1.4, // time between volleys
   },
 };
 export const SHIPS = {
@@ -243,15 +247,17 @@ function charge(run, amount) {
     run.energy + amount * SHIPS[run.ship].chargeRate * (1 + upgradeCount(run, "capacitor") * 0.2),
   );
 }
-function bossFor(sector) {
+function bossFor(sector, mode) {
   const spec = BOSS_SPECS[sector];
+  const hp = spec && Math.round(spec.hp * (MODES[mode].bossHp ?? 1));
   return spec
     ? {
         ...spec,
         x: (WIDTH - spec.w) / 2,
         y: 72,
         h: 44,
-        maxHp: spec.hp,
+        hp,
+        maxHp: hp,
         phase: "patrol",
         flash: 0,
         telegraph: 0,
@@ -271,7 +277,7 @@ function bumpersFor(sector) {
 }
 function prepareSector(run) {
   run.bricks = bricksFor(run.sector);
-  run.boss = bossFor(run.sector);
+  run.boss = bossFor(run.sector, run.mode);
   run.bumpers = bumpersFor(run.sector);
   run.enemyShots = [];
   run.shockwaves = [];
@@ -326,7 +332,7 @@ export function createRun({ ship = "courier", mode = "campaign" } = {}) {
     stageTotal: MODES[mode].route.length,
     ship,
     score: 0,
-    lives: SHIPS[ship].lives,
+    lives: Math.min(5, SHIPS[ship].lives + (MODES[mode].extraLives ?? 0)),
     combo: 0,
     maxCombo: 0,
     destroyed: 0,
@@ -781,7 +787,7 @@ function moveBoss(run, dt) {
       });
     }
     boss.volley++;
-    boss.attackClock = enraged ? 3.2 : 4.2;
+    boss.attackClock = (enraged ? 3.2 : 4.2) * (MODES[run.mode].bossRest ?? 1);
     boss.phase = "patrol";
     boss.telegraph = 0;
     run.events.push("volley");

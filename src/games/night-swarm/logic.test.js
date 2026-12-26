@@ -26,6 +26,10 @@ import {
   pickKind,
   spawnEnemy,
   spawnRate,
+  speedScale,
+  hpScale,
+  dmgScale,
+  RINGS,
   stats,
   update,
   weaponStats,
@@ -616,5 +620,25 @@ describe("a field that shows more than the rules' view (fullscreen)", () => {
       return { kills: run.kills, hp: run.player.hp, enemies: run.enemies.map((e) => [e.kind, e.x, e.y]) };
     };
     expect(play({ hw: 100, hh: 60 })).toEqual(play(null));
+  });
+});
+
+describe("the late night", () => {
+  it("leaves the first four minutes alone, then climbs faster", () => {
+    for (const f of [spawnRate, hpScale, dmgScale, speedScale]) {
+      expect(f(240) - f(120)).toBeCloseTo(f(120) - f(0));
+      expect(f(900) - f(780)).toBeGreaterThan(f(240) - f(120));
+    }
+    expect(speedScale(240)).toBe(1);
+  });
+
+  it("closes rings of enemies weak enough to break out of", () => {
+    const run = quiet();
+    run.time = RINGS[4] - 0.001;
+    run.ringsDone = 4;
+    run.bossesDone = BOSSES.length;
+    update(run, 0.002);
+    expect(run.enemies.length).toBeGreaterThan(40);
+    for (const e of run.enemies) expect(e.maxHp).toBeLessThan(ENEMIES[e.kind].hp * hpScale(run.time) * 0.5);
   });
 });

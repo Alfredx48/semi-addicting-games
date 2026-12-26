@@ -10,6 +10,7 @@ import {
   build,
   canBuild,
   ENEMIES,
+  hpScale,
   makeMap,
   newGame,
   pointAt,
@@ -378,5 +379,13 @@ describe("turning the map for a rotated screen", () => {
     const summary = (g) => [g.kills, g.gold, g.lives, g.enemies.map((e) => [e.kind, Math.round(e.hp), e.dist.toFixed(3)])];
     expect(summary(play([300, 700]))).toEqual(summary(play([])));
     expect(summary(play([450]))).toEqual(summary(play([])));
+  });
+});
+
+describe("late waves", () => {
+  it("toughen faster from wave 7, and never step back", () => {
+    for (let w = 2; w <= WAVES; w++) expect(hpScale(w)).toBeGreaterThan(hpScale(w - 1));
+    expect(hpScale(6)).toBeCloseTo(1 + 0.2 * 5 + 0.017 * 25);
+    expect(hpScale(20) - hpScale(19)).toBeGreaterThan(2 * (hpScale(6) - hpScale(5)));
   });
 });

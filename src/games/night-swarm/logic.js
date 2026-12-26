@@ -172,9 +172,14 @@ export function xpFor(level) {
 }
 
 // How hard the night is `t` seconds in
-export const spawnRate = (t) => 0.7 + t / 90; // enemies a second
-export const hpScale = (t) => 1 + t / 150;
-export const dmgScale = (t) => 1 + t / 400;
+// From LATE on everything climbs faster, to keep up with a build that has come together.
+// Tuned with simulated nights; the first minutes are unchanged.
+const LATE = 240;
+const late = (t) => Math.max(0, t - LATE);
+export const spawnRate = (t) => 0.7 + t / 90 + late(t) / 120; // enemies a second
+export const hpScale = (t) => 1 + t / 150 + late(t) ** 2 / 14000;
+export const dmgScale = (t) => 1 + t / 400 + late(t) / 250;
+export const speedScale = (t) => 1 + late(t) / 1500;
 export const RINGS = [120, 300, 480, 660, 840]; // a closing circle of enemies at these times
 
 export function spawnWeights(t) {
@@ -325,7 +330,11 @@ function spawn(run, dt, events) {
     run.ringsDone++;
     const count = 28 + run.ringsDone * 4;
     const kind = run.ringsDone % 2 ? "ghoul" : "bat";
-    for (let i = 0; i < count; i++) spawnAround(run, kind, (i / count) * Math.PI * 2);
+    for (let i = 0; i < count; i++) {
+      // A ring skips the late health climb, so there is always a way to break out
+      const e = spawnAround(run, kind, (i / count) * Math.PI * 2);
+      e.hp = e.maxHp = ENEMIES[kind].hp * (1 + run.time / 150);
+    }
     events.push("ring");
   }
   if (run.bossesDone < BOSSES.length && run.time >= BOSSES[run.bossesDone].t) {
@@ -569,7 +578,7 @@ function moveEnemies(run, dt, s, events) {
       e.y = p.y + Math.sin(a) * sd;
       continue;
     }
-    let speed = e.speed;
+    let speed = e.speed * speedScale(run.time);
     if (e.kind === "wisp") speed *= 0.75 + 0.35 * Math.sin(run.time * 4 + e.id);
     e.x += (dx / d) * speed * dt + e.kx * dt * 8;
     e.y += (dy / d) * speed * dt + e.ky * dt * 8;
