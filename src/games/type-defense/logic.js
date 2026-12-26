@@ -50,6 +50,8 @@ export function newGame({ seed = (Math.random() * 2 ** 32) >>> 0 } = {}) {
     breakClock: 0.8,
     words: [],
     target: null, // the word being typed
+    keys: [], // letters pressed since locking on: { ch, start }, start = could begin a word
+    lastHit: null, // the word the latest correct letter went to
     city: CITY_HP,
     score: 0,
     combo: 0,
@@ -70,11 +72,27 @@ function pickText(game, pool) {
   const taken = new Set(game.words.map((w) => w.text[0]));
   const onScreen = new Set(game.words.map((w) => w.text));
   // Prefer words starting with a letter nothing else starts with, so the first key picks one word
+  // Never "star" beside "starlight": typing the short one could go to the long one instead
+  const clashes = (text) => [...onScreen].some((t) => t.startsWith(text) || text.startsWith(t));
   for (let tries = 0; tries < 12; tries++) {
     const text = pool[Math.floor(game.rng() * pool.length)];
-    if (!onScreen.has(text) && (!taken.has(text[0]) || tries > 8)) return text;
+    if (!clashes(text) && (!taken.has(text[0]) || tries > 8)) return text;
   }
-  return pool[Math.floor(game.rng() * pool.length)];
+  const free = pool.filter((text) => !clashes(text));
+  const from = free.length ? free : pool;
+  return from[Math.floor(game.rng() * from.length)];
+}
+
+// Half a word's width on screen, box included, at the size phones draw it
+export const halfWidth = (word) => Math.min(48, (word.text.length * 1.45 + 2) * (word.boss ? 1.25 : 1));
+
+// Whether a new word would cover another one, now or by catching it up on the way down
+function covers(word, x, other) {
+  if (Math.abs(x - other.x) >= halfWidth(word) + halfWidth(other)) return false;
+  const gap = other.y - word.y - 7;
+  if (gap <= 0) return true;
+  const closing = word.speed - other.speed;
+  return closing > 0 && gap / closing < (GROUND - other.y) / other.speed;
 }
 
 export function spawnWord(game, { text, special = null, boss = false, x } = {}) {
@@ -89,9 +107,18 @@ export function spawnWord(game, { text, special = null, boss = false, x } = {}) 
     special,
     boss,
   };
-  // Keep the whole word inside the screen: roughly 2.2 units per letter
-  const half = Math.min(45, word.text.length * 1.1 + 2);
-  word.x = x ?? half + game.rng() * (WORLD_W - half * 2);
+  // Keep the whole word inside the screen, and clear of the others when there's room
+  const half = halfWidth(word);
+  let fewest = Infinity;
+  for (let tries = 0; x === undefined && tries < 12 && fewest > 0; tries++) {
+    const at = half + game.rng() * (WORLD_W - half * 2);
+    const covered = game.words.filter((other) => covers(word, at, other)).length;
+    if (covered < fewest) {
+      fewest = covered;
+      word.x = at;
+    }
+  }
+  if (x !== undefined) word.x = x;
   game.words.push(word);
   return word;
 }
@@ -139,6 +166,21 @@ function destroy(game, word, events) {
   }
 }
 
+// The word the player is really typing, when a letter doesn't fit the locked one: another
+// word that starts with the letters just pressed. Covers two words with the same first
+// letter, and starting a new word while still locked on to one picked by a slip.
+function meantWord(game) {
+  for (let i = 0; i < game.keys.length - 1; i++) {
+    if (!game.keys[i].start) continue;
+    const letters = game.keys.slice(i).map((k) => k.ch).join("");
+    const word = game.words
+      .filter((w) => w !== game.target && w.text.startsWith(letters))
+      .sort((a, b) => b.y - a.y)[0];
+    if (word) return { word, from: i };
+  }
+  return null;
+}
+
 // One key press: a letter. Returns events ("hit", "kill", "miss", ...).
 export function typeKey(game, key) {
   const events = [];
@@ -151,8 +193,18 @@ export function typeKey(game, key) {
     const candidates = game.words.filter((w) => w.text[0] === ch).sort((a, b) => b.y - a.y);
     word = candidates[0] ?? null;
     if (word) game.target = word;
+    game.keys = [];
   }
-  if (!word || word.text[word.typed] !== ch) {
+  const fits = word?.text[word.typed] === ch;
+  if (word) game.keys.push({ ch, start: !fits || !game.keys.length });
+  const meant = word && !fits ? meantWord(game) : null;
+  if (meant) {
+    word.typed = 0;
+    word = game.target = meant.word;
+    game.keys = game.keys.slice(meant.from);
+    game.keys[0].start = true;
+    word.typed = game.keys.length - 1; // this key adds the last letter below
+  } else if (!fits) {
     game.mistakes++;
     game.combo = 0;
     events.push("miss");
@@ -160,6 +212,7 @@ export function typeKey(game, key) {
   }
   word.typed++;
   game.typed++;
+  game.lastHit = word;
   game.shots.push({ x: word.x, y: word.y, life: 0.15 });
   events.push("hit");
   if (word.typed === word.text.length) destroy(game, word, events);

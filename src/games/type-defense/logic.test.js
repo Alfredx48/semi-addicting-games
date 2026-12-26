@@ -52,6 +52,55 @@ describe("waves", () => {
   });
 });
 
+describe("typing the word you mean", () => {
+  it("moves to the other word when two start alike", () => {
+    const game = quiet();
+    const moon = spawnWord(game, { text: "moon" });
+    moon.y = 60;
+    spawnWord(game, { text: "mist", special: "freeze" });
+    expect(typeWord(game, "mist")).toContain("freeze");
+    expect(game.words).toEqual([moon]);
+    expect(moon.typed).toBe(0);
+    expect(game.mistakes).toBe(0);
+  });
+
+  it("finishes a word that only differs in its last letter", () => {
+    const game = quiet();
+    spawnWord(game, { text: "wing" }).y = 60;
+    spawnWord(game, { text: "wind" });
+    expect(typeWord(game, "wind")).toContain("kill");
+    expect(game.words.map((w) => w.text)).toEqual(["wing"]);
+  });
+
+  it("a slip that locks the wrong word doesn't block the next one", () => {
+    const game = quiet();
+    spawnWord(game, { text: "comet" });
+    spawnWord(game, { text: "moon" });
+    typeKey(game, "c");
+    expect(typeWord(game, "moon")).toContain("kill");
+    expect(game.words.map((w) => w.text)).toEqual(["comet"]);
+  });
+
+  it("a single typo keeps the lock and its progress", () => {
+    const game = quiet();
+    spawnWord(game, { text: "comet" });
+    spawnWord(game, { text: "owl" });
+    typeWord(game, "cow");
+    expect(game.target.text).toBe("comet");
+    expect(typeWord(game, "met")).toContain("kill");
+  });
+
+  it("never puts a word on screen with one it begins", () => {
+    for (let seed = 0; seed < 300; seed++) {
+      const game = newGame({ seed });
+      game.wave = 8;
+      for (let i = 0; i < 12; i++) spawnWord(game);
+      for (const a of game.words)
+        for (const b of game.words) if (a !== b) expect(a.text.startsWith(b.text)).toBe(false);
+    }
+  });
+});
+
 describe("typing", () => {
   it("the first letter locks onto a word, and finishing it scores", () => {
     const game = quiet();

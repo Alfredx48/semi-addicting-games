@@ -93,11 +93,14 @@ function draw(ctx, w, h, game, fx) {
   // Words, with a glowing tail as they fall
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
-  for (const word of game.words) {
+  // The locked word is drawn last, so nothing covers it
+  const ordered = game.target ? [...game.words.filter((o) => o !== game.target), game.target] : game.words;
+  for (const word of ordered) {
     const size = Math.max(FONT_UNITS * s, 12) * (word.boss ? 1.25 : 1);
     ctx.font = `700 ${size}px ui-monospace, "Sono", monospace`;
     const tw = ctx.measureText(word.text).width;
-    const x = word.x * s - tw / 2;
+    const edge = size * 0.4 + 3;
+    const x = Math.max(edge, Math.min(w - edge - tw, word.x * s - tw / 2));
     const y = word.y * s;
     const color = word.special ? SPECIALS[word.special].color : word.boss ? "#ff4f6d" : "#ff9b5e";
     const tail = ctx.createLinearGradient(0, y - 14 * s, 0, y);
@@ -107,14 +110,15 @@ function draw(ctx, w, h, game, fx) {
     ctx.fillRect(x + tw * 0.2, y - 14 * s, tw * 0.6, 14 * s);
     const targeted = word === game.target;
     ctx.fillStyle = targeted ? "rgb(10 8 30 / 0.92)" : "rgb(10 8 30 / 0.72)";
-    ctx.strokeStyle = targeted ? "#3df2ff" : color;
-    ctx.lineWidth = targeted ? 2.5 : 1.5;
+    ctx.strokeStyle = targeted ? "#fff" : color;
+    ctx.lineWidth = targeted ? 3 : 1.5;
     ctx.beginPath();
     ctx.roundRect(x - size * 0.4, y - size * 0.75, tw + size * 0.8, size * 1.5, size * 0.4);
     ctx.fill();
     ctx.stroke();
     const done = word.text.slice(0, word.typed);
-    ctx.fillStyle = "#3df2ff";
+    // Typed letters fade out, which reads on every word color (cyan got lost on blue Freeze words)
+    ctx.fillStyle = "rgb(255 255 255 / 0.3)";
     ctx.fillText(done, x, y);
     ctx.fillStyle = word.special ? color : "#fff";
     ctx.fillText(word.text.slice(word.typed), x + ctx.measureText(done).width, y);
@@ -225,9 +229,9 @@ export default function TypeDefense({ onScore }) {
   const press = (key) => {
     const game = gameRef.current;
     if (phaseRef.current !== "playing") return;
-    const word = game.target ?? game.words.filter((w) => w.text[0] === key.toLowerCase()).sort((a, b) => b.y - a.y)[0];
-    if (word) fx.current.lastTarget = word;
-    handle(typeKey(game, key), word);
+    const events = typeKey(game, key);
+    if (game.lastHit) fx.current.lastTarget = game.lastHit;
+    handle(events, game.lastHit);
   };
 
   // Letters come in through the hidden text box (it brings up a phone's keyboard),
